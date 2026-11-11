@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+
+.env
+.env.*
+!.env.example
+
+supabase/.env.local
+
+*.log
+.DS_Store
+Thumbs.db
+
+supabase/.temp/
+supabase/.branches/
