@@ -1,4 +1,4 @@
-import { supabaseAdmin } from './supabase.js';
+import { pool } from './db.js';
 
 type AuditInput = {
   actorId?: string | null;
@@ -12,19 +12,20 @@ type AuditInput = {
 
 export async function writeAudit(input: AuditInput) {
   try {
-    const { error } = await supabaseAdmin.from('audit_log').insert({
-      actor_id: input.actorId ?? null,
-      action: input.action,
-      entity: input.entity ?? null,
-      entity_id: input.entityId ?? null,
-      ip: input.ip ?? null,
-      user_agent: input.userAgent ?? null,
-      metadata: input.metadata ?? {}
-    });
-
-    if (error) {
-      console.error(`Audit log failed (${input.action}): ${error.message}`);
-    }
+    await pool.query(
+      `insert into public.audit_logs
+        (actor_id, action, entity, entity_id, ip, user_agent, metadata)
+       values ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        input.actorId ?? null,
+        input.action,
+        input.entity ?? null,
+        input.entityId ?? null,
+        input.ip ?? null,
+        input.userAgent ?? null,
+        input.metadata ?? {}
+      ]
+    );
   } catch (error) {
     const message = error instanceof Error ? error.message : 'unknown error';
     console.error(`Audit log failed (${input.action}): ${message}`);

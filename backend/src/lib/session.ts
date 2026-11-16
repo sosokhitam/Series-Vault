@@ -1,54 +1,30 @@
-import type { Session } from '@supabase/supabase-js';
-import type { Request, Response } from 'express';
+import connectPgSimple from 'connect-pg-simple';
+import session from 'express-session';
 import { env } from '../config/env.js';
+import { pool } from './db.js';
+
+const PgStore = connectPgSimple(session);
 
 export const SESSION_COOKIE = 'sv_session';
-const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+export const SESSION_MAX_AGE_MS = 30 * 60 * 1000;
 
-export type SessionTokens = {
-  access_token: string;
-  refresh_token: string;
-};
-
-export function setSessionCookie(res: Response, session: Session) {
-  const payload = JSON.stringify({
-    access_token: session.access_token,
-    refresh_token: session.refresh_token
-  });
-
-  res.cookie(SESSION_COOKIE, payload, {
+export const sessionMiddleware = session({
+  store: new PgStore({
+    pool,
+    tableName: 'session',
+    createTableIfMissing: false,
+    pruneSessionInterval: 15 * 60
+  }),
+  name: SESSION_COOKIE,
+  secret: env.SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  rolling: true,
+  cookie: {
     httpOnly: true,
-    secure: env.COOKIE_SECURE,
     sameSite: 'lax',
-    signed: true,
-    path: '/',
-    maxAge: SESSION_MAX_AGE_MS
-  });
-}
-
-export function clearSessionCookie(res: Response) {
-  res.clearCookie(SESSION_COOKIE, { path: '/' });
-}
-
-export function readSessionCookie(req: Request): SessionTokens | null {
-  const raw = req.signedCookies?.[SESSION_COOKIE];
-
-  if (typeof raw !== 'string' || raw.length === 0) {
-    return null;
+    secure: env.COOKIE_SECURE,
+    maxAge: SESSION_MAX_AGE_MS,
+    path: '/'
   }
-
-  try {
-    const parsed = JSON.parse(raw) as Partial<SessionTokens>;
-
-    if (typeof parsed.access_token === 'string' && typeof parsed.refresh_token === 'string') {
-      return {
-        access_token: parsed.access_token,
-        refresh_token: parsed.refresh_token
-      };
-    }
-  } catch {
-    return null;
-  }
-
-  return null;
-}
+});

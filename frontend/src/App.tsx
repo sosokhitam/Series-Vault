@@ -1,18 +1,23 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { apiFetch } from './lib/api';
+import { apiFetch, clearCsrfToken, setCsrfToken } from './lib/api';
 
 type Health = {
   status: string;
   service: string;
-  supabase: 'ok' | 'unreachable';
+  database: 'ok' | 'unreachable';
   timestamp: string;
 };
 
 type User = {
   id: string;
   username: string;
-  role: 'user' | 'admin';
+  role: 'USER' | 'ADMIN';
+};
+
+type AuthResponse = {
+  user: User;
+  csrfToken: string;
 };
 
 type Mode = 'login' | 'register';
@@ -34,8 +39,11 @@ export default function App() {
         setHealthError(reason instanceof Error ? reason.message : 'Unknown error');
       });
 
-    apiFetch<{ user: User }>('/auth/me')
-      .then((data) => setUser(data.user))
+    apiFetch<AuthResponse>('/me')
+      .then((data) => {
+        setUser(data.user);
+        setCsrfToken(data.csrfToken);
+      })
       .catch(() => setUser(null));
   }, []);
 
@@ -46,18 +54,19 @@ export default function App() {
 
     try {
       if (mode === 'register') {
-        await apiFetch('/auth/register', {
+        await apiFetch<AuthResponse>('/register', {
           method: 'POST',
           body: JSON.stringify({ username, password })
         });
       }
 
-      const data = await apiFetch<{ user: User }>('/auth/login', {
+      const data = await apiFetch<AuthResponse>('/login', {
         method: 'POST',
         body: JSON.stringify({ username, password })
       });
 
       setUser(data.user);
+      setCsrfToken(data.csrfToken);
       setPassword('');
       setMessage(mode === 'register' ? 'Akun dibuat dan berhasil login.' : null);
     } catch (reason: unknown) {
@@ -69,11 +78,12 @@ export default function App() {
 
   async function handleLogout() {
     try {
-      await apiFetch('/auth/logout', { method: 'POST' });
+      await apiFetch('/logout', { method: 'POST' });
     } catch {
       setMessage('Gagal logout di server, cookie lokal dibersihkan.');
     }
 
+    clearCsrfToken();
     setUser(null);
     setMessage('Berhasil logout.');
   }
@@ -90,7 +100,7 @@ export default function App() {
         <h1>SeriesVault</h1>
         <p className="subtitle">
           Katalog dan watchlist serial pribadi. Frontend React + Vite, backend
-          Express, database Supabase.
+          Express, database PostgreSQL (Supabase).
         </p>
 
         <div className="status">
@@ -99,8 +109,8 @@ export default function App() {
           ) : health ? (
             <p className="status-line">
               <span className="chip good">API {health.status}</span>
-              <span className={health.supabase === 'ok' ? 'chip good' : 'chip warn'}>
-                Supabase {health.supabase}
+              <span className={health.database === 'ok' ? 'chip good' : 'chip warn'}>
+                Database {health.database}
               </span>
             </p>
           ) : (
@@ -113,11 +123,11 @@ export default function App() {
             <p className="account-name">
               Masuk sebagai <strong>{user.username}</strong>
             </p>
-            <span className={user.role === 'admin' ? 'chip admin' : 'chip'}>
+            <span className={user.role === 'ADMIN' ? 'chip admin' : 'chip'}>
               role: {user.role}
             </span>
             <p className="muted">
-              Halaman katalog dan watchlist akan menyusul. Untuk sementara, gunakan
+              Halaman katalog dan playlist akan menyusul. Untuk sementara, gunakan
               tombol di bawah untuk menguji sesi login.
             </p>
             <button type="button" className="secondary" onClick={handleLogout}>
@@ -163,7 +173,7 @@ export default function App() {
                 type="password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                placeholder="minimal 8 karakter"
+                placeholder="min. 8 karakter, ada huruf besar/kecil & angka"
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                 minLength={8}
                 maxLength={72}
@@ -180,8 +190,8 @@ export default function App() {
         )}
 
         <p className="hint">
-          Jika Supabase <strong>unreachable</strong>, isi <code>backend/.env</code> dengan
-          kredensial project lalu restart container.
+          Jika Database <strong>unreachable</strong>, cek <code>DATABASE_URL</code> di{' '}
+          <code>backend/.env</code> lalu restart container.
         </p>
       </section>
     </main>

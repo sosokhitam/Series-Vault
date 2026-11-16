@@ -1,4 +1,5 @@
-import { supabaseAdmin } from '../src/lib/supabase.js';
+import { pool } from '../src/lib/db.js';
+import { hashPassword } from '../src/lib/password.js';
 
 const [usernameArg, passwordArg] = process.argv.slice(2);
 
@@ -19,39 +20,24 @@ if (passwordArg.length < 8) {
   process.exit(1);
 }
 
-const email = `${username}@seriesvault.local`;
+try {
+  const passwordHash = await hashPassword(passwordArg);
 
-const { data: existingProfile } = await supabaseAdmin
-  .from('profiles')
-  .select('id')
-  .eq('username', username)
-  .maybeSingle();
+  const { rows } = await pool.query<{ id: string; username: string }>(
+    `insert into public.users (username, password_hash, role, is_active)
+     values ($1, $2, 'ADMIN', true)
+     on conflict (username) do update
+       set password_hash = excluded.password_hash,
+           role = 'ADMIN',
+           is_active = true
+     returning id, username`,
+    [username, passwordHash]
+  );
 
-let userId = existingProfile?.id as string | undefined;
-
-if (!userId) {
-  const { data: created, error: createError } = await supabaseAdmin.auth.admin.createUser({
-    email,
-    password: passwordArg,
-    email_confirm: true,
-    user_metadata: { username }
-  });
-
-  if (createError || !created.user) {
-    console.error(`Gagal membuat user: ${createError?.message ?? 'unknown error'}`);
-    process.exit(1);
-  }
-
-  userId = created.user.id;
+  console.log(`Admin '${rows[0]?.username}' siap digunakan.`);
+} catch (error) {
+  console.error(`Gagal membuat admin: ${error instanceof Error ? error.message : String(error)}`);
+  process.exitCode = 1;
+} finally {
+  await pool.end().catch(() => undefined);
 }
-
-const { error: upsertError } = await supabaseAdmin
-  .from('profiles')
-  .upsert({ id: userId, username, role: 'admin', is_active: true }, { onConflict: 'id' });
-
-if (upsertError) {
-  console.error(`Gagal menetapkan role admin: ${upsertError.message}`);
-  process.exit(1);
-}
-
-console.log(`Admin '${username}' siap digunakan.`);

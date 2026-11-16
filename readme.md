@@ -2,7 +2,7 @@
 
 Tugas Besar Mata Kuliah Keamanan Perangkat Lunak — Program Studi Teknik Informatika, Institut Teknologi Sumatera.
 
-Aplikasi web katalog dan watchlist serial pribadi. Pengguna dapat mencari serial, menyimpan watchlist, mengubah status tontonan, memberi rating dan catatan. Admin mengelola katalog dan impor data dari TVMaze.
+Aplikasi web katalog film & serial dengan autentikasi mandiri, pemisahan role Admin/User, katalog publik, playlist pribadi, rating, dan komentar.
 
 ## Anggota Kelompok
 
@@ -18,44 +18,54 @@ Aplikasi web katalog dan watchlist serial pribadi. Pengguna dapat mencari serial
 | --- | --- |
 | Frontend | React 19, Vite 8, TypeScript |
 | Backend | Express 4, TypeScript, Zod, Helmet, express-rate-limit |
-| Database & Auth | Supabase (cloud) |
+| Autentikasi | Mandiri di Express: bcrypt (cost 12), express-session + PostgreSQL |
+| Database | PostgreSQL (Supabase, Session pooler) |
+| Proteksi | CSRF token, Origin check, cookie HttpOnly/SameSite, RBAC, audit log |
 | Container | Docker + Docker Compose |
-| SAST | Semgrep (extension lokal; CI menyusul) |
+| Security tools | Semgrep (SAST), OWASP ZAP (DAST), npm audit (SCA) — CI menyusul |
 
 ## Struktur Repo
 
 ```
 .
-├─ docker-compose.yml          # development (web + api)
-├─ docker-compose.prod.yml     # production-like
-├─ backend/                    # Express API
+├─ docker-compose.yml            # development (web + api)
+├─ docker-compose.prod.yml       # production-like
+├─ backend/
 │  ├─ src/
-│  │  ├─ config/env.ts         # validasi environment
-│  │  ├─ lib/supabase.ts       # client anon, admin, per-user
-│  │  ├─ lib/session.ts        # cookie sesi HttpOnly
-│  │  ├─ lib/audit.ts          # penulisan audit log
-│  │  ├─ middleware/auth.ts    # requireAuth / requireAdmin
+│  │  ├─ config/env.ts           # validasi environment
+│  │  ├─ lib/db.ts               # pg Pool (DATABASE_URL)
+│  │  ├─ lib/password.ts         # bcrypt cost 12
+│  │  ├─ lib/session.ts          # express-session + connect-pg-simple
+│  │  ├─ lib/audit.ts            # audit_logs
+│  │  ├─ middleware/auth.ts      # requireAuth / requireAdmin
+│  │  ├─ middleware/csrf.ts      # token CSRF
 │  │  ├─ middleware/error.ts
-│  │  ├─ middleware/origin.ts  # proteksi CSRF berbasis Origin
-│  │  └─ routes/auth.ts
-│  ├─ scripts/check-supabase.ts
-│  ├─ scripts/check-rls.ts
+│  │  ├─ middleware/origin.ts
+│  │  ├─ routes/auth.ts
+│  │  ├─ routes/health.ts
+│  │  └─ schemas/auth.ts
+│  ├─ scripts/check-db.ts
 │  ├─ scripts/create-admin.ts
+│  ├─ scripts/seed-users.ts
+│  ├─ docker-entrypoint.sh
 │  ├─ .env.example
 │  └─ Dockerfile
-├─ frontend/                   # React + Vite
-│  ├─ src/lib/api.ts
-│  ├─ nginx.conf               # dipakai stage prod
+├─ frontend/
+│  ├─ src/lib/api.ts             # fetch + CSRF otomatis
+│  ├─ docker-entrypoint.sh
+│  ├─ nginx.conf                 # stage prod
 │  └─ Dockerfile
-└─ supabase/migrations/        # migrasi SQL (diterapkan manual oleh owner)
+└─ supabase/migrations/
+   ├─ 20261111170000_init.sql            # iterasi awal (legacy)
+   └─ 20261116130000_own_auth_schema.sql # skema aktif
 ```
 
 ## Prasyarat
 
-- Docker Desktop (Compose v2) — wajib, harus berjalan sebelum `docker compose up`.
+- Docker Desktop (Compose v2) — harus berjalan.
 - Git.
-- Node.js 24 (opsional, hanya jika ingin menjalankan tanpa Docker).
-- Akun Supabase + satu project cloud.
+- Node.js 24 (opsional, untuk menjalankan tanpa Docker).
+- Project Supabase (PostgreSQL) + connection string.
 
 ## Setup Pertama Kali
 
@@ -66,13 +76,13 @@ Aplikasi web katalog dan watchlist serial pribadi. Pengguna dapat mencari serial
    cd Series-Vault
    ```
 
-2. Buat file environment backend:
+2. Siapkan environment backend:
 
    ```powershell
    Copy-Item backend\.env.example backend\.env
    ```
 
-   Lalu isi nilai asli. Minta `SUPABASE_ANON_KEY` dan `SUPABASE_SERVICE_ROLE_KEY` ke ketua lewat grup wa. **Jangan commit `backend/.env`.**
+   Isi nilai asli. `DATABASE_URL` diminta ke owner (channel privat), `SESSION_SECRET` dibuat acak. **Jangan commit `backend/.env`.**
 
 3. Jalankan:
 
@@ -84,13 +94,33 @@ Aplikasi web katalog dan watchlist serial pribadi. Pengguna dapat mencari serial
    - Frontend: http://localhost:5173
    - Health API: http://localhost:3000/api/health
 
-   Jika halaman menampilkan `Supabase: unreachable`, kredensial di `backend/.env` belum benar.
-
-5. Cek koneksi Supabase dari dalam container:
+5. Cek koneksi database:
 
    ```powershell
-   docker compose exec api npm run check:supabase
+   docker compose exec api npm run check:db
    ```
+
+6. Buat akun admin (sekali saja):
+
+   ```powershell
+   docker compose exec api npm run create:admin -- seriesadmin "PasswordKuat123"
+   ```
+
+7. Buat dua akun user uji:
+
+   ```powershell
+   docker compose exec api npm run seed:users
+   ```
+
+### Akun Uji
+
+| Username | Role | Password |
+| --- | --- | --- |
+| `seriesadmin` | ADMIN | diatur saat `create:admin` (tidak disimpan di repo) |
+| `user_satu` | USER | `UserSatu123` |
+| `user_dua` | USER | `UserDua123` |
+
+Ganti password akun uji sebelum demo publik.
 
 ## Environment Backend
 
@@ -98,27 +128,25 @@ Aplikasi web katalog dan watchlist serial pribadi. Pengguna dapat mencari serial
 | --- | --- |
 | `NODE_ENV` | `development` / `test` / `production` |
 | `PORT` | Port Express (default 3000) |
-| `SUPABASE_URL` | `https://<project-ref>.supabase.co` |
-| `SUPABASE_ANON_KEY` | Key publik, aman untuk request user (dibatasi RLS) |
-| `SUPABASE_SERVICE_ROLE_KEY` | **Rahasia**, bypass RLS, hanya di server |
-| `SESSION_SECRET` | String acak panjang untuk menandatangani cookie sesi |
-| `APP_ORIGIN` | Origin frontend yang diizinkan (CSRF), mis. `http://localhost:5173` |
+| `DATABASE_URL` | **Wajib.** Connection string PostgreSQL dari Supabase → Connect → **Session pooler** (port 5432) |
+| `SESSION_SECRET` | **Wajib**, minimal 32 karakter, acak |
+| `APP_ORIGIN` | Origin frontend yang diizinkan, mis. `http://localhost:5173` |
 | `COOKIE_SECURE` | `true` hanya saat HTTPS/production |
 
-Frontend **tidak memiliki `.env`** dan tidak pernah memegang key Supabase. Semua akses lewat Express (`/api`). Di development, Vite mem-proxy `/api` ke service `api`; di production, Nginx melakukan hal yang sama.
+Frontend **tidak memiliki `.env`** dan tidak memegang kredensial database. Semua akses lewat Express (`/api`).
 
 ## Perintah
 
 Backend (dari `backend/`):
 
 ```powershell
-npm run dev            # tsx watch
+npm run dev                  # tsx watch
 npm run typecheck
 npm run build
-npm start              # jalankan hasil build
-npm run check:supabase
-npm run check:rls
+npm start
+npm run check:db             # tes koneksi PostgreSQL
 npm run create:admin -- <username> <password>
+npm run seed:users           # user_satu & user_dua
 ```
 
 Frontend (dari `frontend/`):
@@ -133,20 +161,17 @@ npm run preview
 ## Setelah `git pull`
 
 1. `git pull origin main`
-2. Jika `package-lock.json` berubah: `docker compose up --build`
+2. Jika `package-lock.json` berubah: `docker compose up --build` (entrypoint otomatis menjalankan `npm ci`)
 3. Jika `backend/.env.example` bertambah variabel: update `backend/.env`
-4. Jika ada migrasi baru: minta owner memastikan sudah diterapkan ke cloud (lihat bagian Supabase)
-5. Jalankan `docker compose up` jika container sudah ada
+4. Jika ada migrasi baru: minta owner menerapkannya ke database
+5. `docker compose up -d` jika container sudah ada
 
-## Supabase
+## Database
 
-Project cloud dipakai bersama oleh seluruh tim, sehingga anggota **tidak perlu membuat tabel sendiri**. Project saat ini berada di region **Tokyo (`ap-northeast-1`)**.
+Supabase dipakai **hanya sebagai PostgreSQL**. Supabase Auth, Data API, dan `service_role` tidak dipakai lagi oleh aplikasi.
 
-Saat membuat project: centang **Enable Data API** dan **Enable automatic RLS**, tetapi **jangan** centang **Automatically expose new tables** — grant diatur eksplisit di migrasi (least privilege). Karena auto-expose mati, tabel baru di masa depan wajib diberi `grant` sendiri di migrasi.
-
-- Owner memegang DB password dan access token; anggota hanya memakai URL + anon key + service role key.
-- Kredensial owner disimpan di `supabase/.env.local` (sudah di-gitignore), bukan di `backend/.env`.
-- Muat kredensial lalu terapkan migrasi (Supabase CLI 3.x):
+- Kredensial owner (project ref, DB password, access token) disimpan di `supabase/.env.local` (gitignored).
+- Terapkan migrasi (Supabase CLI 3.x):
 
   ```powershell
   Get-Content supabase\.env.local | ForEach-Object {
@@ -156,98 +181,73 @@ Saat membuat project: centang **Enable Data API** dan **Enable automatic RLS**, 
   supabase db push --remote --yes
   ```
 
-  `--remote` wajib di CLI 3.x untuk menargetkan project cloud; `--yes` melewati konfirmasi. `supabase login` tidak perlu jika `SUPABASE_ACCESS_TOKEN` sudah diisi. Backend tidak membaca file ini.
-- `db push` memakai `SUPABASE_DB_PASSWORD` lewat koneksi langsung, bukan key API.
-- Aturan: file migrasi bersifat append-only (jangan edit yang sudah diterapkan), dan jangan mengubah skema lewat dashboard agar tidak terjadi drift. Jangan menempel SQL manual lewat SQL Editor karena riwayat migrasi tidak tercatat dan `db push` berikutnya bisa bentrok.
-- RLS aktif untuk semua tabel. `service_role` hanya boleh ada di `backend/.env` dan environment server, bukan di frontend.
-- Dashboard baru menampilkan key format `sb_publishable_...` / `sb_secret_...`: gunakan publishable sebagai `SUPABASE_ANON_KEY` dan secret sebagai `SUPABASE_SERVICE_ROLE_KEY`.
+- Migrasi bersifat append-only; jangan edit yang sudah diterapkan dan jangan mengubah skema lewat dashboard.
+- `DATABASE_URL` memakai **Session pooler** (port 5432) agar `express-session` dan prepared statement bekerja stabil. Jika password memuat karakter khusus, gunakan URI yang sudah di-encode dari dashboard.
+- Role `anon`/`authenticated` dicabut dari tabel aplikasi; otorisasi dijalankan di Express. RLS tetap aktif sebagai lapisan pertahanan.
 
-### Skema Awal
+### Skema Aktif
 
-- `profiles` — id mengikuti `auth.users`, `username` unik, `role` (`user`/`admin`), `is_active`.
-- `series`, `genres`, `series_genres` — katalog publik (baca untuk anon, tulis hanya admin).
-- `watchlist` — `user_id`, `series_id`, status, rating 1–5, catatan; unik per user+series.
-- `audit_log` — append-only, hanya admin yang bisa membaca.
+- `users` — `username` unik, `password_hash` (bcrypt cost 12), `role` (`USER`/`ADMIN`), `is_active`.
+- `films` — `kind` (`FILM`/`SERIES`), judul, sinopsis, genre, tahun rilis, durasi, sutradara, `poster_url`.
+- `playlists` + `playlist_items` — playlist pribadi milik user.
+- `ratings` — skor 1–5, unik per user+film.
+- `comments` — komentar user per film.
+- `audit_logs` — jejak login, logout, dan aksi admin (append-only).
+- `session` — penyimpanan sesi server (connect-pg-simple).
 
-RLS memastikan user hanya bisa menyentuh `watchlist` miliknya; admin dicek lewat fungsi `public.is_admin()`.
+Tabel iterasi awal (`profiles`, `series`, `genres`, `series_genres`, `watchlist`, `audit_log`) masih ada sementara dan tidak dipakai kode aktif; akan dihapus setelah fitur katalog/playlist selesai dimigrasikan.
 
 ## Autentikasi
 
-- Supabase Auth menerbitkan JWT (`access_token` + `refresh_token`).
-- Express menyimpan keduanya di cookie **HttpOnly + SameSite=Lax + signed** (`sv_session`). Frontend tidak pernah melihat token.
-- Login memakai username; backend memetakan ke email internal `username@seriesvault.local` (Supabase Auth mewajibkan email).
-- Jika access token kedaluwarsa, middleware otomatis me-refresh dan memperbarui cookie; jika refresh gagal, cookie dihapus.
-- Login dibatasi 5 percobaan gagal per menit per username+IP → `429`, dan dicatat di `audit_log`.
-- Registrasi dibatasi 5 permintaan per menit per IP → `429`.
-- Semua request yang mengubah data wajib berasal dari `APP_ORIGIN` (proteksi CSRF).
-- Token sesi tidak pernah dikirim ke frontend dan cookie tidak dapat dibaca JavaScript (`HttpOnly`).
-- Error handler tidak mencatat body request, sehingga password tidak bocor ke log saat JSON invalid.
+- Registrasi: `username` (3–24 huruf kecil/angka/underscore) + password minimal 8 karakter dengan huruf kecil, huruf besar, dan angka.
+- Password di-hash dengan **bcrypt cost 12**; kolom `password_hash` tidak pernah dikembalikan API.
+- Login memakai `users` di PostgreSQL, bukan penyedia identitas eksternal.
+- Pesan gagal login selalu identik: `Username atau password salah` (HTTP 401).
+- Sesi disimpan di tabel `session`; ID sesi diregenerasi saat login dan dihapus saat logout.
+- Cookie `sv_session`: `HttpOnly`, `SameSite=Lax`, `Secure` saat production, idle timeout **30 menit** (rolling).
+- Setiap request pengubah data wajib menyertakan header `X-CSRF-Token` yang cocok dengan token sesi; selain itu ada validasi `Origin`.
 
 Endpoint:
 
 | Method | Path | Keterangan |
 | --- | --- | --- |
-| POST | `/api/auth/register` | `{ username, password }` |
-| POST | `/api/auth/login` | `{ username, password }`, set cookie sesi |
-| POST | `/api/auth/logout` | hapus cookie + revoke sesi |
-| GET | `/api/auth/me` | profil dari cookie |
-
-Akun admin dibuat lewat CLI, bukan registrasi publik:
-
-```powershell
-docker compose exec api npm run create:admin -- admin_vault "PasswordKuat123"
-```
+| GET | `/api/csrf` | Ambil token CSRF untuk sesi saat ini |
+| POST | `/api/register` | `{ username, password }` |
+| POST | `/api/login` | `{ username, password }`, set cookie sesi |
+| POST | `/api/logout` | Hapus sesi server + cookie |
+| GET | `/api/me` | Profil dari sesi aktif |
+| GET | `/api/health` | Status API + database |
 
 ## Verifikasi Keamanan
 
-Jalankan dari `backend/`:
-
 ```powershell
-npm run check:supabase
-npm run check:rls
+cd backend
+npm run check:db
 ```
 
-`check:rls` membuat dua user sementara, lalu memastikan:
+Hasil pengujian manual terakhir:
 
-- user hanya melihat profil sendiri;
-- user tidak bisa mengubah profil atau menulis watchlist user lain;
-- user tidak bisa menaikkan role sendiri menjadi admin;
-- user hanya melihat watchlist miliknya;
-- anon tidak bisa membaca `profiles`;
-- anon tetap bisa membaca katalog `series`.
-
-Setelah selesai, user dan data uji dihapus otomatis. Semua harus `PASS`.
-
-Pemeriksaan manual lain:
-
-```powershell
-# 6 percobaan login gagal: 5x401 lalu 429
-# 6 request registrasi: 5x400 lalu 429
-git check-ignore -v backend/.env supabase/.env.local
-```
-
-Hasil terakhir: seluruh pemeriksaan RLS PASS, rate limit berfungsi, tidak ada secret di file yang di-commit.
+- Registrasi tanpa CSRF → **403**; token salah → **403**.
+- CSRF token dirotasi setelah login.
+- Login → **200**, `/me` → **200**, logout → **204**, `/me` setelah logout → **401**.
+- 5 login gagal → **401**; percobaan ke-6 → **429**.
+- Username tidak terdaftar dan password salah menghasilkan pesan **identik**.
+- Payload registrasi dengan `role: "ADMIN"` tetap menghasilkan role **USER**.
+- Akun `is_active = false` ditolak login dengan **403**.
+- `password_hash` tersimpan sebagai `$2b$12$...` (bcrypt cost 12).
+- Tidak ada secret di file yang di-commit; `.env` dan `supabase/.env.local` ter-gitignore.
 
 ## Docker
 
-- Development (default): `docker compose up --build` — hot reload aktif, source di-bind mount (`CHOKIDAR_USEPOLLING=true` untuk Windows).
-- Production-like: `docker compose -f docker-compose.prod.yml up --build` — frontend disajikan Nginx di http://localhost:8080 dan mem-proxy `/api` ke Express.
-- Catatan: mode prod memaksa `COOKIE_SECURE=true`, jadi cookie hanya dikirim lewat HTTPS. Untuk uji prod lokal via `http://localhost:8080`, set `COOKIE_SECURE: "false"` sementara atau pasang TLS.
-- `node_modules` disimpan di named volume agar tidak lambat di Windows. Jika dependency berubah dan build terasa aneh:
+- Development: `docker compose up --build` — hot reload (polling aktif untuk Windows).
+- Production-like: `docker compose -f docker-compose.prod.yml up --build` — Nginx di http://localhost:8080.
+- `docker-entrypoint.sh` membandingkan hash `package-lock.json`; jika berubah, dependency di named volume diperbarui otomatis. Ini mencegah error “module not found” setelah `git pull`.
+- Catatan prod: `COOKIE_SECURE=true` sehingga cookie hanya dikirim lewat HTTPS. Untuk uji lokal via `http://localhost:8080`, set sementara ke `false`.
+- Jika volume dependency benar-benar rusak:
 
   ```powershell
   docker compose down -v
   docker compose up --build
   ```
 
-  `-v` aman di sini karena database ada di Supabase cloud; yang terhapus hanya volume dependency.
 
-## Troubleshooting
-
-- **`failed to connect to the docker API`** — Docker Desktop belum berjalan. Nyalakan lalu ulangi.
-- **Port 3000/5173 terpakai** — hentikan proses lain atau ubah mapping port di `docker-compose.yml`.
-- **Perubahan kode tidak terlihat** — pastikan container hidup; di Windows polling sudah diaktifkan lewat `CHOKIDAR_USEPOLLING=true` untuk Vite dan API.
-- **Supabase `unreachable`** — cek URL/key, koneksi internet, dan status project (free tier bisa pause setelah idle).
-- **`SUPABASE_URL` salah** — harus `https://<project-ref>.supabase.co`, bukan URL dashboard (`https://supabase.com/dashboard/...`).
-- **`Forbidden use of secret API key in browser`** — secret key memang ditolak jika dipakai dari browser/PowerShell. Gunakan hanya dari server (Node/Express).
-- **`db push` tidak mengubah apa pun di CLI 3.x** — tambahkan `--remote` (default-nya database lokal).

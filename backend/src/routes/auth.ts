@@ -1,35 +1,46 @@
 import { Router } from 'express';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
-import { env } from '../config/env.js';
+import type { Request } from 'express';
 import { writeAudit } from '../lib/audit.js';
+import { pool } from '../lib/db.js';
 import { asyncHandler } from '../lib/http.js';
-import {
-  clearSessionCookie,
-  readSessionCookie,
-  setSessionCookie
-} from '../lib/session.js';
-import { supabaseAdmin, supabaseAnon } from '../lib/supabase.js';
+import { hashPassword, verifyPassword } from '../lib/password.js';
+import { SESSION_COOKIE } from '../lib/session.js';
 import { requireAuth } from '../middleware/auth.js';
-import { credentialsSchema } from '../schemas/auth.js';
+import { rotateCsrf } from '../middleware/csrf.js';
+import { loginSchema, registerSchema } from '../schemas/auth.js';
 
 export const authRouter = Router();
 
-function usernameToEmail(username: string) {
-  return `${username}@seriesvault.local`;
+type UserRow = {
+  id: string;
+  username: string;
+  password_hash: string;
+  role: 'USER' | 'ADMIN';
+  is_active: boolean;
+};
+
+function regenerateSession(req: Request) {
+  return new Promise<void>((resolve, reject) => {
+    req.session.regenerate((error) => (error ? reject(error) : resolve()));
+  });
 }
 
-async function revokeSupabaseSession(accessToken: string) {
-  try {
-    await fetch(`${env.SUPABASE_URL}/auth/v1/logout?scope=local`, {
-      method: 'POST',
-      headers: {
-        apikey: env.SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${accessToken}`
-      }
-    });
-  } catch {
-    return;
-  }
+function saveSession(req: Request) {
+  return new Promise<void>((resolve, reject) => {
+    req.session.save((error) => (error ? reject(error) : resolve()));
+  });
+}
+
+function destroySession(req: Request) {
+  return new Promise<void>((resolve, reject) => {
+    req.session.destroy((error) => (error ? reject(error) : resolve()));
+  });
+}
+
+function rateLimitUsername(req: Request) {
+  const body = req.body as { username?: unknown } | undefined;
+  return typeof body?.username === 'string' ? body.username.trim().toLowerCase() : 'unknown';
 }
 
 const registerLimiter = rateLimit({
@@ -53,29 +64,27 @@ const loginLimiter = rateLimit({
   skipSuccessfulRequests: true,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
-  keyGenerator: (req) => {
-    const body = req.body as { username?: unknown } | undefined;
-    const username =
-      typeof body?.username === 'string' ? body.username.trim().toLowerCase() : 'unknown';
-    return `${ipKeyGenerator(req.ip ?? '0.0.0.0')}:${username}`;
-  },
+  keyGenerator: (req) => `${ipKeyGenerator(req.ip ?? '0.0.0.0')}:${rateLimitUsername(req)}`,
   handler: (req, res) => {
-    const body = req.body as { username?: unknown } | undefined;
     void writeAudit({
       action: 'auth.login_rate_limited',
       ip: req.ip,
       userAgent: req.get('user-agent'),
-      metadata: { username: typeof body?.username === 'string' ? body.username : null }
+      metadata: { username: rateLimitUsername(req) }
     });
     res.status(429).json({ error: 'Terlalu banyak percobaan login. Coba lagi dalam 1 menit.' });
   }
+});
+
+authRouter.get('/csrf', (req, res) => {
+  res.json({ csrfToken: req.session.csrfToken });
 });
 
 authRouter.post(
   '/register',
   registerLimiter,
   asyncHandler(async (req, res) => {
-    const parsed = credentialsSchema.safeParse(req.body);
+    const parsed = registerSchema.safeParse(req.body);
 
     if (!parsed.success) {
       return res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Input tidak valid' });
@@ -83,52 +92,44 @@ authRouter.post(
 
     const { username, password } = parsed.data;
 
-    const { data: existing } = await supabaseAdmin
-      .from('profiles')
-      .select('id')
-      .eq('username', username)
-      .maybeSingle();
+    const { rows: existing } = await pool.query<{ id: string }>(
+      'select id from public.users where username = $1',
+      [username]
+    );
 
-    if (existing) {
+    if (existing.length > 0) {
       return res.status(409).json({ error: 'Username sudah dipakai' });
     }
 
-    const { data: created, error: createError } = await supabaseAdmin.auth.admin.createUser({
-      email: usernameToEmail(username),
-      password,
-      email_confirm: true,
-      user_metadata: { username }
-    });
+    const passwordHash = await hashPassword(password);
 
-    if (createError || !created.user) {
-      console.error(`Register failed: ${createError?.message ?? 'unknown error'}`);
-      const duplicate = /already|registered|exists/i.test(createError?.message ?? '');
-      return res
-        .status(duplicate ? 409 : 400)
-        .json({ error: duplicate ? 'Username sudah dipakai' : 'Gagal membuat akun' });
-    }
+    const { rows } = await pool.query<UserRow>(
+      `insert into public.users (username, password_hash, role)
+       values ($1, $2, 'USER')
+       returning id, username, password_hash, role, is_active`,
+      [username, passwordHash]
+    );
 
-    const { error: profileError } = await supabaseAdmin
-      .from('profiles')
-      .upsert({ id: created.user.id, username }, { onConflict: 'id' });
+    const user = rows[0];
 
-    if (profileError) {
-      console.error(`Profile upsert failed: ${profileError.message}`);
-      await supabaseAdmin.auth.admin.deleteUser(created.user.id);
-      return res.status(500).json({ error: 'Gagal menyiapkan profil' });
+    if (!user) {
+      return res.status(500).json({ error: 'Gagal membuat akun' });
     }
 
     await writeAudit({
-      actorId: created.user.id,
+      actorId: user.id,
       action: 'auth.register',
-      entity: 'profiles',
-      entityId: created.user.id,
+      entity: 'users',
+      entityId: user.id,
       ip: req.ip,
       userAgent: req.get('user-agent'),
       metadata: { username }
     });
 
-    return res.status(201).json({ user: { id: created.user.id, username, role: 'user' } });
+    return res.status(201).json({
+      user: { id: user.id, username: user.username, role: user.role },
+      csrfToken: req.session.csrfToken
+    });
   })
 );
 
@@ -136,7 +137,7 @@ authRouter.post(
   '/login',
   loginLimiter,
   asyncHandler(async (req, res) => {
-    const parsed = credentialsSchema.safeParse(req.body);
+    const parsed = loginSchema.safeParse(req.body);
 
     if (!parsed.success) {
       return res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Input tidak valid' });
@@ -144,12 +145,17 @@ authRouter.post(
 
     const { username, password } = parsed.data;
 
-    const { data: authData, error: authError } = await supabaseAnon.auth.signInWithPassword({
-      email: usernameToEmail(username),
-      password
-    });
+    const { rows } = await pool.query<UserRow>(
+      `select id, username, password_hash, role, is_active
+       from public.users
+       where username = $1`,
+      [username]
+    );
 
-    if (authError || !authData.session || !authData.user) {
+    const user = rows[0];
+    const validPassword = user ? await verifyPassword(password, user.password_hash) : false;
+
+    if (!user || !validPassword) {
       await writeAudit({
         action: 'auth.login_failed',
         ip: req.ip,
@@ -159,21 +165,9 @@ authRouter.post(
       return res.status(401).json({ error: 'Username atau password salah' });
     }
 
-    const { data: profile, error: profileError } = await supabaseAdmin
-      .from('profiles')
-      .select('username, role, is_active')
-      .eq('id', authData.user.id)
-      .single<{ username: string; role: 'user' | 'admin'; is_active: boolean }>();
-
-    if (profileError || !profile) {
-      await revokeSupabaseSession(authData.session.access_token);
-      return res.status(403).json({ error: 'Profil tidak ditemukan' });
-    }
-
-    if (!profile.is_active) {
-      await revokeSupabaseSession(authData.session.access_token);
+    if (!user.is_active) {
       await writeAudit({
-        actorId: authData.user.id,
+        actorId: user.id,
         action: 'auth.login_inactive_account',
         ip: req.ip,
         userAgent: req.get('user-agent'),
@@ -182,18 +176,22 @@ authRouter.post(
       return res.status(403).json({ error: 'Akun dinonaktifkan oleh admin' });
     }
 
-    setSessionCookie(res, authData.session);
+    await regenerateSession(req);
+    req.session.userId = user.id;
+    const csrfToken = rotateCsrf(req);
+    await saveSession(req);
 
     await writeAudit({
-      actorId: authData.user.id,
+      actorId: user.id,
       action: 'auth.login_success',
       ip: req.ip,
       userAgent: req.get('user-agent'),
-      metadata: { username: profile.username }
+      metadata: { username: user.username }
     });
 
     return res.json({
-      user: { id: authData.user.id, username: profile.username, role: profile.role }
+      user: { id: user.id, username: user.username, role: user.role },
+      csrfToken
     });
   })
 );
@@ -201,13 +199,19 @@ authRouter.post(
 authRouter.post(
   '/logout',
   asyncHandler(async (req, res) => {
-    const session = readSessionCookie(req);
-    clearSessionCookie(res);
+    const userId = req.session.userId;
 
-    if (session) {
-      await revokeSupabaseSession(session.access_token);
+    if (userId) {
+      await writeAudit({
+        actorId: userId,
+        action: 'auth.logout',
+        ip: req.ip,
+        userAgent: req.get('user-agent')
+      });
     }
 
+    await destroySession(req);
+    res.clearCookie(SESSION_COOKIE, { path: '/' });
     return res.status(204).end();
   })
 );
@@ -219,7 +223,5 @@ authRouter.get('/me', requireAuth, (req, res) => {
     return res.status(401).json({ error: 'Belum login' });
   }
 
-  return res.json({
-    user: { id: user.id, username: user.username, role: user.role }
-  });
+  return res.json({ user, csrfToken: req.session.csrfToken });
 });

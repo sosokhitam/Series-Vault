@@ -1,27 +1,22 @@
 import { Router } from 'express';
-import { env } from '../config/env.js';
+import { pool } from '../lib/db.js';
 
 export const healthRouter = Router();
 
 healthRouter.get('/', async (_req, res) => {
-  let supabase: 'ok' | 'unreachable' = 'unreachable';
+  let database: 'ok' | 'unreachable' = 'unreachable';
 
   try {
-    const response = await fetch(`${env.SUPABASE_URL}/auth/v1/health`, {
-      headers: { apikey: env.SUPABASE_ANON_KEY },
-      signal: AbortSignal.timeout(3000)
-    });
-    if (response.ok) {
-      supabase = 'ok';
-    }
+    await pool.query('select 1');
+    database = 'ok';
   } catch {
-    supabase = 'unreachable';
+    database = 'unreachable';
   }
 
   res.json({
     status: 'ok',
     service: 'seriesvault-api',
-    supabase,
+    database,
     timestamp: new Date().toISOString()
   });
 });

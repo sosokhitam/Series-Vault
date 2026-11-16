@@ -5,8 +5,8 @@ import { healthRouter } from './health.js';
 export const apiRouter = Router();
 
 apiRouter.get('/', (_req, res) => {
-  res.json({ name: 'SeriesVault API', version: '0.1.0' });
+  res.json({ name: 'SeriesVault API', version: '0.2.0' });
 });
 
 apiRouter.use('/health', healthRouter);
-apiRouter.use('/auth', authRouter);
+apiRouter.use(authRouter);
