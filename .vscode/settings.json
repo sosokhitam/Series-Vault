@@ -1,0 +1,23 @@
+{
+  "semgrep.scan.configuration": [
+    "p/typescript",
+    "p/javascript",
+    "p/react",
+    "p/nodejs",
+    "p/owasp-top-ten",
+    ".semgrep/rules.yml"
+  ],
+  "semgrep.scan.exclude": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/coverage/**",
+    "**/package-lock.json",
+    "**/.env",
+    "**/.env.*",
+    "**/supabase/migrations/**"
+  ],
+  "semgrep.scan.onlyGitDirty": true,
+  "semgrep.scan.secrets": false,
+  "semgrep.scan.jobs": 1,
+  "semgrep.scan.timeout": 60
+}

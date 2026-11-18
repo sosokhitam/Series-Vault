@@ -1,0 +1,58 @@
+rules:
+  - id: react-dangerously-set-inner-html
+    languages: [typescript, javascript]
+    message: Hindari dangerouslySetInnerHTML; render sebagai teks atau sanitasi dengan pustaka tepercaya.
+    severity: ERROR
+    pattern-regex: dangerouslySetInnerHTML
+
+  - id: javascript-eval-usage
+    languages: [typescript, javascript]
+    message: Hindari eval atau new Function; keduanya dapat mengeksekusi input sebagai kode.
+    severity: ERROR
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+
+  - id: dom-inner-html-assignment
+    languages: [typescript, javascript]
+    message: Jangan menulis HTML mentah ke DOM; gunakan textContent atau sanitasi.
+    severity: ERROR
+    pattern-either:
+      - pattern: $EL.innerHTML = $VALUE
+      - pattern: $EL.outerHTML = $VALUE
+
+  - id: bcrypt-cost-below-12
+    languages: [typescript, javascript]
+    message: Gunakan bcrypt cost minimal 12.
+    severity: ERROR
+    patterns:
+      - pattern: bcrypt.hash($PASSWORD, $COST)
+      - metavariable-regex:
+          metavariable: $COST
+          regex: ^([0-9]|1[01])$
+
+  - id: sql-query-string-interpolation
+    languages: [typescript, javascript]
+    message: Gunakan parameterized query ($1), jangan menyusun SQL dengan konkatenasi atau interpolasi input.
+    severity: ERROR
+    pattern-either:
+      - pattern: $POOL.query("..." + $VALUE, ...)
+      - pattern: $POOL.query(`...${$VALUE}...`, ...)
+
+  - id: node-tls-verification-disabled
+    languages: [typescript, javascript]
+    message: Jangan mematikan verifikasi TLS.
+    severity: ERROR
+    pattern: NODE_TLS_REJECT_UNAUTHORIZED = "0"
+
+  - id: node-tls-reject-unauthorized-false
+    languages: [typescript, javascript]
+    message: Jangan memakai rejectUnauthorized false; verifikasi TLS dengan CA yang benar.
+    severity: ERROR
+    pattern: "rejectUnauthorized: false"
+
+  - id: hardcoded-secret-token
+    languages: [typescript, javascript]
+    message: Kredensial tampak hardcoded; gunakan environment variable dan jangan commit nilainya.
+    severity: ERROR
+    pattern-regex: (sb_secret_[A-Za-z0-9_-]{10,}|sbp_[A-Za-z0-9_-]{10,}|eyJhbGciOi[A-Za-z0-9_.-]{20,})

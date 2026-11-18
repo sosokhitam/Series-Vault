@@ -1,0 +1,28 @@
+#!/bin/sh
+set -eu
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+CONFIGS="--config p/typescript --config p/javascript --config p/react --config p/nodejs --config p/owasp-top-ten --config /src/.semgrep/rules.yml"
+TARGETS="/src/backend/src /src/frontend/src"
+
+if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+  ROOT_WIN="$(pwd -W 2>/dev/null || pwd)"
+  export MSYS_NO_PATHCONV=1
+  echo "[pre-push] Menjalankan Semgrep via Docker..."
+  exec docker run --rm -v "${ROOT_WIN}:/src" semgrep/semgrep \
+    semgrep scan $CONFIGS --metrics=off --severity ERROR --error $TARGETS
+fi
+
+if command -v semgrep >/dev/null 2>&1; then
+  echo "[pre-push] Menjalankan Semgrep CLI..."
+  exec semgrep scan \
+    --config p/typescript --config p/javascript --config p/react \
+    --config p/nodejs --config p/owasp-top-ten \
+    --config .semgrep/rules.yml \
+    --metrics=off --severity ERROR --error backend/src frontend/src
+fi
+
+echo "[pre-push] GAGAL: Docker/Semgrep tidak tersedia. Push dibatalkan agar scan tetap berjalan." >&2
+exit 1

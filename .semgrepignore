@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+package-lock.json
+.semgrep/
+.env
+.env.*
+supabase/.env.local
+supabase/migrations/
+supabase/.temp/

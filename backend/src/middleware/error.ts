@@ -8,8 +8,12 @@ export function errorHandler(
   error: unknown,
   _req: Request,
   res: Response,
-  _next: NextFunction
+  next: NextFunction
 ) {
+  if (res.headersSent) {
+    return next(error);
+  }
+
   const status =
     typeof error === 'object' &&
     error !== null &&

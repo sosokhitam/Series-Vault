@@ -16,7 +16,7 @@ Aplikasi web katalog film & serial dengan autentikasi mandiri, pemisahan role Ad
 
 | Bagian | Teknologi |
 | --- | --- |
-| Frontend | React 19, Vite 8, TypeScript |
+| Frontend | React 19, React Router 7, Vite 8, TypeScript |
 | Backend | Express 4, TypeScript, Zod, Helmet, express-rate-limit |
 | Autentikasi | Mandiri di Express: bcrypt (cost 12), express-session + PostgreSQL |
 | Database | PostgreSQL (Supabase, Session pooler) |
@@ -30,6 +30,10 @@ Aplikasi web katalog film & serial dengan autentikasi mandiri, pemisahan role Ad
 .
 ├─ docker-compose.yml            # development (web + api)
 ├─ docker-compose.prod.yml       # production-like
+├─ .githooks/pre-push            # gate lokal opsional (security lead)
+├─ .semgrep/rules.yml            # rules khusus proyek
+├─ .semgrepignore
+├─ .vscode/settings.json         # konfigurasi Semgrep lokal
 ├─ backend/
 │  ├─ src/
 │  │  ├─ config/env.ts           # validasi environment
@@ -44,6 +48,7 @@ Aplikasi web katalog film & serial dengan autentikasi mandiri, pemisahan role Ad
 │  │  ├─ routes/auth.ts
 │  │  ├─ routes/health.ts
 │  │  └─ schemas/auth.ts
+│  ├─ certs/prod-ca-2021.crt     # CA Supabase (TLS verification)
 │  ├─ scripts/check-db.ts
 │  ├─ scripts/create-admin.ts
 │  ├─ scripts/seed-users.ts
@@ -158,6 +163,21 @@ npm run build
 npm run preview
 ```
 
+## Halaman Frontend
+
+| Route | Akses | Keterangan |
+| --- | --- | --- |
+| `/` | Publik | Landing page + tombol Login/Registrasi |
+| `/login` | Guest | Form login; Admin diarahkan ke `/admin` |
+| `/register` | Guest | Registrasi user lalu login otomatis |
+| `/dashboard` | USER | Dashboard user dengan navbar atas + profil |
+| `/admin` | ADMIN | Dashboard admin dengan sidebar |
+| `/admin/films` | ADMIN | Placeholder modul katalog |
+| `/admin/users` | ADMIN | Placeholder manajemen pengguna |
+| `/admin/audit-logs` | ADMIN | Placeholder audit log |
+
+Route dijaga di sisi klien: guest diarahkan ke `/login`, USER yang membuka `/admin` dikembalikan ke `/dashboard`, dan ADMIN yang membuka area user diarahkan ke `/admin`.
+
 ## Setelah `git pull`
 
 1. `git pull origin main`
@@ -183,6 +203,7 @@ Supabase dipakai **hanya sebagai PostgreSQL**. Supabase Auth, Data API, dan `ser
 
 - Migrasi bersifat append-only; jangan edit yang sudah diterapkan dan jangan mengubah skema lewat dashboard.
 - `DATABASE_URL` memakai **Session pooler** (port 5432) agar `express-session` dan prepared statement bekerja stabil. Jika password memuat karakter khusus, gunakan URI yang sudah di-encode dari dashboard.
+- Koneksi TLS diverifikasi penuh memakai **Supabase Root CA 2021** di `backend/certs/prod-ca-2021.crt` (SHA-256 `80:70:25:AD:...:CA:FA`). Jangan mengganti ke `rejectUnauthorized: false`; sertifikat ini publik dan aman di-commit. Perbarui jika Supabase mengganti CA.
 - Role `anon`/`authenticated` dicabut dari tabel aplikasi; otorisasi dijalankan di Express. RLS tetap aktif sebagai lapisan pertahanan.
 
 ### Skema Aktif
@@ -236,6 +257,60 @@ Hasil pengujian manual terakhir:
 - Akun `is_active = false` ditolak login dengan **403**.
 - `password_hash` tersimpan sebagai `$2b$12$...` (bcrypt cost 12).
 - Tidak ada secret di file yang di-commit; `.env` dan `supabase/.env.local` ter-gitignore.
+
+## SAST (Semgrep)
+
+Semgrep **hanya dijalankan lokal oleh security lead**. Anggota lain tidak perlu memasang extension/CLI; pemeriksaan untuk mereka dilakukan otomatis oleh CI.
+
+Konfigurasi tetap disimpan di repo agar rules lokal dan CI konsisten:
+
+- `.vscode/settings.json` — ruleset Registry + rules lokal; `onlyGitDirty: true` agar ringan saat coding.
+- `.semgrep/rules.yml` — 8 rules khusus proyek:
+  - `dangerouslySetInnerHTML`,
+  - `eval`/`new Function`,
+  - `innerHTML`/`outerHTML`,
+  - bcrypt cost < 12,
+  - SQL string interpolation,
+  - TLS verification dimatikan,
+  - `rejectUnauthorized: false`,
+  - hardcoded secret/token.
+- `.semgrepignore` — mengecualikan dependency, build, `.env`, dan migrasi.
+
+Ruleset Registry yang dipakai: `p/typescript`, `p/javascript`, `p/react`, `p/nodejs`, `p/owasp-top-ten`.
+
+Di VS Code: `Ctrl+Shift+P` → `Semgrep: Scan all files in workspace`.
+
+Di terminal (tanpa install CLI, memakai Docker):
+
+```powershell
+docker run --rm -v "${PWD}:/src" semgrep/semgrep semgrep scan `
+  --config p/typescript --config p/react --config p/nodejs `
+  --config p/owasp-top-ten --config /src/.semgrep/rules.yml `
+  --metrics=off /src/backend/src /src/frontend/src
+```
+
+Hasil validasi rules: probe sengaja berisi 5 pola rentan menghasilkan 5 temuan; setelah probe dihapus, kode aktual menghasilkan 0 temuan.
+
+Catatan: ekstensi VS Code memakai engine bawaan, tetapi jika meminta CLI, install `pipx install semgrep` lalu isi **Semgrep › Path** bila perlu.
+
+### Lokal vs CI
+
+- **Lokal (security lead saja):** VS Code extension dan/atau hook pre-push opsional di mesin sendiri.
+- **Tim:** tidak perlu install apa pun. CI (GitHub Actions) akan menjalankan Semgrep pada PR/push memakai `.semgrep/rules.yml` + registry packs yang sama.
+
+Hook pre-push **opsional** dan hanya aktif jika Anda sendiri menjalankan perintah ini di clone Anda (tersimpan di config lokal, tidak ikut repo):
+
+```powershell
+git config core.hooksPath .githooks
+```
+
+Dengan hook aktif, setiap `git push` menjalankan scan Docker pada `backend/src` dan `frontend/src`; temuan severity **ERROR** memblokir push. Teman tidak perlu menjalankan perintah tersebut. Untuk menonaktifkan di mesin Anda:
+
+```powershell
+git config --unset core.hooksPath
+```
+
+CI GitHub Actions akan menjadi gate utama tim dan rencananya mengunggah hasil sebagai SARIF ke GitHub Code Scanning.
 
 ## Docker
 

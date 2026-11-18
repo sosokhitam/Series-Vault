@@ -1,5 +1,6 @@
 import { config } from 'dotenv';
 import { Client } from 'pg';
+import { databaseSsl } from '../src/lib/databaseSsl.js';
 
 config({ quiet: true });
 
@@ -17,7 +18,7 @@ console.log(
   }`
 );
 
-const client = new Client({ connectionString, ssl: { rejectUnauthorized: false } });
+const client = new Client({ connectionString, ssl: databaseSsl });
 
 try {
   await client.connect();
