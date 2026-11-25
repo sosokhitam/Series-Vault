@@ -1,8 +1,21 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { apiFetch } from '../lib/api';
+import type { AdminStats } from '../types';
 
 export function AdminDashboardPage() {
   const { user } = useAuth();
+  const [stats, setStats] = useState<AdminStats | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    apiFetch<AdminStats>('/admin/stats')
+      .then(setStats)
+      .catch((reason: unknown) => {
+        setError(reason instanceof Error ? reason.message : 'Gagal memuat statistik');
+      });
+  }, []);
 
   return (
     <div className="admin-page">
@@ -20,25 +33,27 @@ export function AdminDashboardPage() {
         </Link>
       </header>
 
+      {error ? <p className="alert alert-error">{error}</p> : null}
+
       <section className="stat-grid">
         <article className="stat-card">
           <span className="stat-label">Film &amp; Serial</span>
-          <strong className="stat-value">—</strong>
-          <span className="stat-hint">Menunggu modul katalog</span>
+          <strong className="stat-value">{stats ? stats.films : '—'}</strong>
+          <span className="stat-hint">Total entri katalog</span>
         </article>
         <article className="stat-card">
           <span className="stat-label">Pengguna</span>
-          <strong className="stat-value">—</strong>
-          <span className="stat-hint">Manajemen status akun</span>
+          <strong className="stat-value">{stats ? stats.users : '—'}</strong>
+          <span className="stat-hint">Akun role USER</span>
         </article>
         <article className="stat-card">
           <span className="stat-label">Komentar</span>
-          <strong className="stat-value">—</strong>
+          <strong className="stat-value">{stats ? stats.comments : '—'}</strong>
           <span className="stat-hint">Moderasi konten</span>
         </article>
         <article className="stat-card">
           <span className="stat-label">Audit Log</span>
-          <strong className="stat-value">—</strong>
+          <strong className="stat-value">{stats ? stats.audit_logs : '—'}</strong>
           <span className="stat-hint">Jejak aktivitas keamanan</span>
         </article>
       </section>
@@ -48,12 +63,12 @@ export function AdminDashboardPage() {
           <h2 className="panel-title">Aksi cepat</h2>
           <div className="quick-grid">
             <Link to="/admin/films" className="quick-link">
-              <strong>Tambah film</strong>
-              <span>Buat entri katalog baru</span>
+              <strong>Kelola film &amp; serial</strong>
+              <span>Tambah, ubah, atau hapus entri katalog</span>
             </Link>
             <Link to="/admin/users" className="quick-link">
               <strong>Kelola pengguna</strong>
-              <span>Aktifkan atau nonaktifkan akun</span>
+              <span>Aktifkan atau nonaktifkan akun USER</span>
             </Link>
             <Link to="/admin/audit-logs" className="quick-link">
               <strong>Periksa audit log</strong>
@@ -67,13 +82,10 @@ export function AdminDashboardPage() {
           <ul className="check-list">
             <li>Autentikasi, sesi, dan CSRF: selesai.</li>
             <li>Skema database sesuai proposal: selesai.</li>
-            <li>CRUD katalog admin: berikutnya.</li>
-            <li>Playlist, rating, komentar: setelah katalog.</li>
+            <li>CRUD katalog admin: selesai.</li>
+            <li>Manajemen status pengguna: selesai.</li>
+            <li>Playlist, rating, komentar: berikutnya.</li>
           </ul>
-          <p className="muted">
-            Angka pada kartu statistik akan aktif setelah endpoint terkait
-            diimplementasikan.
-          </p>
         </section>
       </div>
     </div>

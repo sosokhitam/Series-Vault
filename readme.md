@@ -150,6 +150,7 @@ npm run typecheck
 npm run build
 npm start
 npm run check:db             # tes koneksi PostgreSQL
+npm run check:admin          # uji RBAC + CRUD + status user + audit
 npm run create:admin -- <username> <password>
 npm run seed:users           # user_satu & user_dua
 ```
@@ -171,12 +172,22 @@ npm run preview
 | `/login` | Guest | Form login; Admin diarahkan ke `/admin` |
 | `/register` | Guest | Registrasi user lalu login otomatis |
 | `/dashboard` | USER | Dashboard user dengan navbar atas + profil |
-| `/admin` | ADMIN | Dashboard admin dengan sidebar |
-| `/admin/films` | ADMIN | Placeholder modul katalog |
-| `/admin/users` | ADMIN | Placeholder manajemen pengguna |
-| `/admin/audit-logs` | ADMIN | Placeholder audit log |
+| `/admin` | ADMIN | Dashboard admin + statistik |
+| `/admin/films` | ADMIN | CRUD katalog, pencarian, form tambah/ubah |
+| `/admin/users` | ADMIN | Daftar pengguna + aktivasi/nonaktivasi USER |
+| `/admin/audit-logs` | ADMIN | 100 aktivitas terakhir |
 
 Route dijaga di sisi klien: guest diarahkan ke `/login`, USER yang membuka `/admin` dikembalikan ke `/dashboard`, dan ADMIN yang membuka area user diarahkan ke `/admin`.
+
+## Modul Admin
+
+- **Katalog**: tambah, ubah, hapus, dan cari film/serial. Field mengikuti proposal: jenis, judul, sinopsis, genre, tahun rilis, durasi, sutradara, poster.
+- **Validasi poster**: hanya `https://` dengan host publik. IP literal/privat, `localhost`, `.local`, dan `.internal` ditolak (mitigasi SSRF).
+- **Manajemen pengguna**: daftar akun, aktivasi/nonaktivasi akun USER. Menonaktifkan akun langsung menghapus sesinya; admin tidak dapat menonaktifkan akun sendiri atau akun ADMIN lain.
+- **Audit log**: setiap login/logout dan aksi admin dicatat ke `audit_logs` tanpa password/token.
+- **Statistik**: jumlah film, user, komentar, dan audit log pada dashboard.
+
+Seluruh endpoint `/api/admin/*` memakai `requireAuth` + `requireAdmin` (deny by default) dan validasi Zod. Query database memakai parameter binding; kolom sorting dan update memakai allowlist.
 
 ## Setelah `git pull`
 
@@ -238,15 +249,27 @@ Endpoint:
 | POST | `/api/logout` | Hapus sesi server + cookie |
 | GET | `/api/me` | Profil dari sesi aktif |
 | GET | `/api/health` | Status API + database |
+| GET | `/api/films` | Katalog publik (`q`, `sort`, `order`, `limit`, `offset`) |
+| GET | `/api/films/:id` | Detail film |
+| GET | `/api/admin/stats` | Statistik dashboard (ADMIN) |
+| GET | `/api/admin/users` | Daftar pengguna (ADMIN) |
+| PATCH | `/api/admin/users/:id/status` | Aktif/nonaktif akun USER (ADMIN) |
+| GET | `/api/admin/audit-logs` | Audit log terbaru (ADMIN) |
+| POST | `/api/admin/films` | Tambah film (ADMIN) |
+| PATCH | `/api/admin/films/:id` | Ubah film (ADMIN) |
+| DELETE | `/api/admin/films/:id` | Hapus film (ADMIN) |
 
 ## Verifikasi Keamanan
 
 ```powershell
 cd backend
 npm run check:db
+npm run check:admin
 ```
 
 Hasil pengujian manual terakhir:
+
+- `check:admin`: **19/19 PASS** — RBAC admin/user, CRUD film, validasi poster privat/HTTP, aktivasi/nonaktivasi user, pencabutan sesi, audit log.
 
 - Registrasi tanpa CSRF → **403**; token salah → **403**.
 - CSRF token dirotasi setelah login.

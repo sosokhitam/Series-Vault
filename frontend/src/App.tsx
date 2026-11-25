@@ -3,8 +3,10 @@ import { useAuth } from './auth/AuthContext';
 import { AdminLayout } from './layouts/AdminLayout';
 import { PublicLayout } from './layouts/PublicLayout';
 import { UserLayout } from './layouts/UserLayout';
+import { AdminAuditLogsPage } from './pages/AdminAuditLogsPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
-import { AdminPlaceholderPage } from './pages/AdminPlaceholderPage';
+import { AdminFilmsPage } from './pages/AdminFilmsPage';
+import { AdminUsersPage } from './pages/AdminUsersPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -90,33 +92,9 @@ export default function App() {
       <Route element={<RequireAdmin />}>
         <Route element={<AdminLayout />}>
           <Route path="admin" element={<AdminDashboardPage />} />
-          <Route
-            path="admin/films"
-            element={
-              <AdminPlaceholderPage
-                title="Film & Serial"
-                description="Kelola katalog film dan serial dari panel admin."
-              />
-            }
-          />
-          <Route
-            path="admin/users"
-            element={
-              <AdminPlaceholderPage
-                title="Pengguna"
-                description="Lihat akun pengguna dan atur status aktif/nonaktif."
-              />
-            }
-          />
-          <Route
-            path="admin/audit-logs"
-            element={
-              <AdminPlaceholderPage
-                title="Audit Log"
-                description="Tinjau jejak login, logout, dan aktivitas administratif."
-              />
-            }
-          />
+          <Route path="admin/films" element={<AdminFilmsPage />} />
+          <Route path="admin/users" element={<AdminUsersPage />} />
+          <Route path="admin/audit-logs" element={<AdminAuditLogsPage />} />
         </Route>
       </Route>
 

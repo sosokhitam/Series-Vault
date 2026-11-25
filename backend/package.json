@@ -9,6 +9,7 @@
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
     "check:db": "tsx scripts/check-db.ts",
+    "check:admin": "tsx scripts/check-admin.ts",
     "create:admin": "tsx scripts/create-admin.ts",
     "seed:users": "tsx scripts/seed-users.ts"
   },
