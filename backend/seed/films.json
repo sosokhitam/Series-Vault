@@ -1,0 +1,98 @@
+[
+  {
+    "kind": "FILM",
+    "title": "Interstellar",
+    "synopsis": "Ketika Bumi menghadapi kehancuran akibat bencana kekeringan pangan, sekelompok penjelajah luar angkasa menembus batas lubang cacing untuk mencari planet baru yang layak huni bagi kelangsungan umat manusia.",
+    "genre": "Sci-Fi, Drama, Adventure",
+    "release_year": 2014,
+    "duration_minutes": 169,
+    "director": "Christopher Nolan",
+    "cast": "Matthew McConaughey, Anne Hathaway, Jessica Chastain, Michael Caine",
+    "poster_url": "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
+    "backdrop_url": "https://image.tmdb.org/t/p/w1280/xJHokMbljvjADYdit5fK5VQsXEG.jpg"
+  },
+  {
+    "kind": "FILM",
+    "title": "The Batman",
+    "synopsis": "Dalam tahun keduanya memerangi kejahatan di Gotham City, Batman membongkar korupsi politik yang melibatkan keluarganya sendiri saat memburu The Riddler, pembunuh berantai bertopeng yang menargetkan para elit kota.",
+    "genre": "Action, Crime, Drama",
+    "release_year": 2022,
+    "duration_minutes": 176,
+    "director": "Matt Reeves",
+    "cast": "Robert Pattinson, Zoë Kravitz, Paul Dano, Colin Farrell",
+    "poster_url": "https://image.tmdb.org/t/p/w500/74xTEgt7R36Fpooo50r9T25onhq.jpg",
+    "backdrop_url": "https://image.tmdb.org/t/p/w1280/tRS6jvPM9qPrrnx2KRx3ew96Yot.jpg"
+  },
+  {
+    "kind": "FILM",
+    "title": "Spider-Man: No Way Home",
+    "synopsis": "Setelah identitas rahasianya diungkap oleh Mysterio, Peter Parker meminta bantuan Doctor Strange untuk memantrai dunia agar melupakan identitasnya. Namun sihir itu pecah dan memanggil musuh-musuh legendaris dari alam semesta lain.",
+    "genre": "Action, Sci-Fi, Adventure",
+    "release_year": 2021,
+    "duration_minutes": 148,
+    "director": "Jon Watts",
+    "cast": "Tom Holland, Zendaya, Benedict Cumberbatch, Willem Dafoe, Alfred Molina",
+    "poster_url": "https://image.tmdb.org/t/p/w500/1g0dhYtq4irTY1GPXvft6k4YLjm.jpg",
+    "backdrop_url": "https://image.tmdb.org/t/p/w1280/14QbnygCuTO0vl7CAFmPf1fgZfV.jpg"
+  },
+  {
+    "kind": "FILM",
+    "title": "Inception",
+    "synopsis": "Dom Cobb adalah pencuri handal dengan spesialisasi seni ekstraksi: mencuri rahasia berharga dari alam bawah sadar manusia saat bermimpi. Misi terbesarnya bukanlah mencuri ide, melainkan menanamkan ide ke dalam benak sasaran.",
+    "genre": "Sci-Fi, Action, Thriller",
+    "release_year": 2010,
+    "duration_minutes": 148,
+    "director": "Christopher Nolan",
+    "cast": "Leonardo DiCaprio, Joseph Gordon-Levitt, Elliot Page, Tom Hardy, Ken Watanabe",
+    "poster_url": "https://image.tmdb.org/t/p/w500/xlaY2zyzMfkhk0HSC5VUwzoZPU1.jpg",
+    "backdrop_url": "https://image.tmdb.org/t/p/w1280/8ZTVqvKDQ8emSGUEMjsS4yHAwrp.jpg"
+  },
+  {
+    "kind": "SERIES",
+    "title": "The Witcher",
+    "synopsis": "Geralt dari Rivia, seorang pemburu monster mutan, mengembara di benua penuh kekacauan di mana monster buas dan manusia licik kerap tak ada bedanya. Takdirnya terhubung erat dengan Putri Cirilla yang memiliki kekuatan kuno.",
+    "genre": "Drama, Action, Sci-Fi",
+    "release_year": 2019,
+    "duration_minutes": null,
+    "director": "Lauren Schmidt Hissrich",
+    "cast": "Henry Cavill, Anya Chalotra, Freya Allan, Joey Batey",
+    "poster_url": "https://image.tmdb.org/t/p/w500/cZ0d3rtvXPVvuiX22sP79K3Hmjz.jpg",
+    "backdrop_url": "https://image.tmdb.org/t/p/w1280/foGkPxpw9h8zln81j63mix5B7m8.jpg"
+  },
+  {
+    "kind": "FILM",
+    "title": "Avengers: Endgame",
+    "synopsis": "Menyusul peristiwa pelenyapan separuh kehidupan semesta oleh Thanos, para Avengers yang tersisa harus merapatkan barisan, melakukan perjalanan menembus waktu, dan mempertaruhkan segalanya demi mengembalikan mereka yang lenyap.",
+    "genre": "Action, Sci-Fi, Adventure",
+    "release_year": 2019,
+    "duration_minutes": 181,
+    "director": "Anthony Russo, Joe Russo",
+    "cast": "Robert Downey Jr., Chris Evans, Mark Ruffalo, Chris Hemsworth, Scarlett Johansson",
+    "poster_url": "https://image.tmdb.org/t/p/w500/or06FN3Dka5tukK1e9sl16pB3iy.jpg",
+    "backdrop_url": "https://image.tmdb.org/t/p/w1280/7RyHsO4yDXtBv1zUU3mTpHeQ0d5.jpg"
+  },
+  {
+    "kind": "FILM",
+    "title": "Deadpool & Wolverine",
+    "synopsis": "Wade Wilson yang lesu kembali terjun ke medan aksi bersama Wolverine untuk menyelamatkan dunianya dari ancaman keruntuhan multiverse.",
+    "genre": "Komedi, Action, Sci-Fi",
+    "release_year": 2024,
+    "duration_minutes": 128,
+    "director": "Shawn Levy",
+    "cast": "Ryan Reynolds, Hugh Jackman, Emma Corrin, Matthew Macfadyen",
+    "poster_url": "https://image.tmdb.org/t/p/w500/8cdWjvZQUExUUTzyp4t6EDMubfO.jpg",
+    "backdrop_url": "https://image.tmdb.org/t/p/w1280/yDHYTjA3R0ne84GuT43G17ZOxvL.jpg"
+  },
+  {
+    "kind": "SERIES",
+    "title": "Stranger Things",
+    "synopsis": "Ketika seorang bocah laki-laki menghilang secara misterius di kota kecil Hawkins, Indiana, teman-temannya menemukan gadis berkekuatan psikokinesis dan terowongan ke dimensi Upside Down.",
+    "genre": "Serial, Sci-Fi, Drama",
+    "release_year": 2016,
+    "duration_minutes": null,
+    "director": "The Duffer Brothers",
+    "cast": "Millie Bobby Brown, Finn Wolfhard, Winona Ryder, David Harbour",
+    "poster_url": "https://image.tmdb.org/t/p/w500/49WJfeN0moxb9IPfGn8AIqMGskD.jpg",
+    "backdrop_url": "https://image.tmdb.org/t/p/w1280/56v2KjBlU4XaOv9rVYEQypROD7P.jpg"
+  }
+]

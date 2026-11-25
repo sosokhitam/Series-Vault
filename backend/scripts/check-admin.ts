@@ -1,4 +1,4 @@
-import { pool } from '../src/lib/db.js';
+﻿import { pool } from '../src/lib/db.js';
 import { hashPassword } from '../src/lib/password.js';
 
 const BASE = process.env.API_BASE ?? 'http://localhost:3000/api';
@@ -133,6 +133,12 @@ try {
   });
   check('poster IP privat https ditolak', privateHttps.status === 400, `status=${privateHttps.status}`);
 
+  const quotePoster = await request('POST', '/admin/films', {
+    title: 'Film Poster Quote',
+    poster_url: 'https://images.example.com/pos"ter.jpg'
+  });
+  check('poster dengan kutip ditolak', quotePoster.status === 400, `status=${quotePoster.status}`);
+
   const created = await request('POST', '/admin/films', {
     kind: 'FILM',
     title: `Film QA ${suffix}`,
@@ -141,21 +147,37 @@ try {
     release_year: 2026,
     duration_minutes: 120,
     director: 'QA Director',
-    poster_url: 'https://images.example.com/poster.jpg'
+    cast: 'QA Actor, QA Actress',
+    poster_url: 'https://images.example.com/poster.jpg',
+    backdrop_url: 'https://images.example.com/backdrop.jpg'
   });
-  const createdFilm = (created.json as { film?: { id?: string } } | null)?.film;
+  const createdFilm = (created.json as { film?: { id?: string; cast_members?: string; backdrop_url?: string; average_rating?: number; rating_count?: number } } | null)?.film;
   filmId = createdFilm?.id ?? '';
   check('admin membuat film', created.status === 201 && filmId.length > 0, `status=${created.status}`);
-
+  check(
+    'cast & backdrop tersimpan',
+    createdFilm?.cast_members === 'QA Actor, QA Actress' &&
+      createdFilm?.backdrop_url === 'https://images.example.com/backdrop.jpg',
+    `cast=${createdFilm?.cast_members} backdrop=${createdFilm?.backdrop_url}`
+  );
   const publicList = await request('GET', `/films?q=Film QA ${suffix}`);
   const total = (publicList.json as { total?: number } | null)?.total ?? 0;
   check('film muncul di katalog publik', publicList.status === 200 && total >= 1, `total=${total}`);
 
   const detail = await request('GET', `/films/${filmId}`);
+  const detailFilm = (detail.json as { film?: { average_rating?: number; rating_count?: number } } | null)
+    ?.film;
   check('detail film publik', detail.status === 200, `status=${detail.status}`);
+  check(
+    'rating awal 0',
+    detailFilm?.average_rating === 0 && detailFilm?.rating_count === 0,
+    `avg=${detailFilm?.average_rating} count=${detailFilm?.rating_count}`
+  );
 
   const updated = await request('PATCH', `/admin/films/${filmId}`, {
     title: `Film QA ${suffix} Updated`,
+    cast: 'Updated Actor',
+    backdrop_url: 'https://images.example.com/backdrop.jpg',
     poster_url: null
   });
   check('admin memperbarui film', updated.status === 200, `status=${updated.status}`);
@@ -197,6 +219,48 @@ try {
   const deleted = await request('DELETE', `/admin/films/${filmId}`);
   check('admin menghapus film', deleted.status === 204, `status=${deleted.status}`);
   filmId = '';
+
+  const pagedAudit = await request('GET', '/admin/audit-logs?limit=2&offset=0');
+  const pagedJson = pagedAudit.json as {
+    items?: Array<Record<string, unknown>>;
+    total?: number;
+    actions?: string[];
+  } | null;
+  check(
+    'audit pagination & total',
+    pagedAudit.status === 200 &&
+      Array.isArray(pagedJson?.items) &&
+      (pagedJson?.items?.length ?? 0) <= 2 &&
+      typeof pagedJson?.total === 'number' &&
+      (pagedJson?.total ?? 0) >= (pagedJson?.items?.length ?? 0) &&
+      Array.isArray(pagedJson?.actions),
+    `status=${pagedAudit.status} total=${pagedJson?.total}`
+  );
+
+  const filteredAction = await request('GET', '/admin/audit-logs?action=admin.film.create&limit=10');
+  const filteredActionItems =
+    (filteredAction.json as { items?: Array<{ action?: string }> } | null)?.items ?? [];
+  check(
+    'audit filter aksi',
+    filteredAction.status === 200 &&
+      filteredActionItems.length > 0 &&
+      filteredActionItems.every((item) => (item.action ?? '').includes('admin.film.create')),
+    `status=${filteredAction.status} count=${filteredActionItems.length}`
+  );
+
+  const filteredActor = await request(
+    'GET',
+    `/admin/audit-logs?actor=${encodeURIComponent(adminUsername)}&limit=10`
+  );
+  const filteredActorItems =
+    (filteredActor.json as { items?: Array<{ actor?: string | null }> } | null)?.items ?? [];
+  check(
+    'audit filter aktor',
+    filteredActor.status === 200 &&
+      filteredActorItems.length > 0 &&
+      filteredActorItems.every((item) => item.actor === adminUsername),
+    `status=${filteredActor.status} count=${filteredActorItems.length}`
+  );
 
   const missing = await request('GET', `/films/${createdFilm?.id ?? ''}`);
   check('film terhapus dari katalog', missing.status === 404, `status=${missing.status}`);

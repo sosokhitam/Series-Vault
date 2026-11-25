@@ -1,4 +1,4 @@
-import { Router } from 'express';
+﻿import { Router } from 'express';
 import { writeAudit } from '../lib/audit.js';
 import { pool } from '../lib/db.js';
 import { asyncHandler } from '../lib/http.js';
@@ -15,7 +15,9 @@ type FilmRow = {
   release_year: number | null;
   duration_minutes: number | null;
   director: string | null;
+  cast_members: string | null;
   poster_url: string | null;
+  backdrop_url: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -41,7 +43,7 @@ type AuditRow = {
 };
 
 const FILM_COLUMNS = `id, kind, title, synopsis, genre, release_year, duration_minutes,
-  director, poster_url, created_by, created_at, updated_at`;
+  director, cast_members, poster_url, backdrop_url, created_by, created_at, updated_at`;
 
 const FILM_UPDATE_COLUMNS: Record<string, string> = {
   kind: 'kind',
@@ -51,7 +53,9 @@ const FILM_UPDATE_COLUMNS: Record<string, string> = {
   release_year: 'release_year',
   duration_minutes: 'duration_minutes',
   director: 'director',
-  poster_url: 'poster_url'
+  cast: 'cast_members',
+  poster_url: 'poster_url',
+  backdrop_url: 'backdrop_url'
 };
 
 export const adminRouter = Router();
@@ -181,20 +185,66 @@ adminRouter.get(
     const parsed = auditListQuerySchema.safeParse(req.query);
 
     if (!parsed.success) {
-      return res.status(400).json({ error: 'Parameter tidak valid' });
+      return res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Parameter tidak valid' });
     }
+
+    const { limit, offset, action, actor, from, to } = parsed.data;
+    const conditions: string[] = [];
+    const params: unknown[] = [];
+
+    if (action) {
+      params.push(`%${action}%`);
+      conditions.push(`a.action ilike $${params.length}`);
+    }
+
+    if (actor) {
+      params.push(`%${actor}%`);
+      conditions.push(`u.username ilike $${params.length}`);
+    }
+
+    if (from) {
+      params.push(from);
+      conditions.push(`a.created_at >= $${params.length}`);
+    }
+
+    if (to) {
+      params.push(to);
+      conditions.push(`a.created_at <= $${params.length}`);
+    }
+
+    const whereClause = conditions.length > 0 ? `where ${conditions.join(' and ')}` : '';
+    const queryParams = [...params, limit, offset];
 
     const { rows } = await pool.query<AuditRow>(
       `select a.id::text, a.action, a.entity, a.entity_id, a.ip, a.metadata,
               a.created_at, u.username as actor
        from public.audit_logs a
        left join public.users u on u.id = a.actor_id
-       order by a.created_at desc
-       limit $1`,
-      [parsed.data.limit]
+       ${whereClause}
+       order by a.created_at desc, a.id desc
+       limit $${params.length + 1} offset $${params.length + 2}`,
+      queryParams
     );
 
-    return res.json({ items: rows });
+    const total = await pool.query<{ count: number }>(
+      `select count(*)::int as count
+       from public.audit_logs a
+       left join public.users u on u.id = a.actor_id
+       ${whereClause}`,
+      params
+    );
+
+    const actions = await pool.query<{ action: string }>(
+      'select distinct action from public.audit_logs order by action limit 50'
+    );
+
+    return res.json({
+      items: rows,
+      total: total.rows[0]?.count ?? 0,
+      limit,
+      offset,
+      actions: actions.rows.map((row) => row.action)
+    });
   })
 );
 
@@ -217,8 +267,8 @@ adminRouter.post(
 
     const { rows } = await pool.query<FilmRow>(
       `insert into public.films
-        (kind, title, synopsis, genre, release_year, duration_minutes, director, poster_url, created_by)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        (kind, title, synopsis, genre, release_year, duration_minutes, director, cast_members, poster_url, backdrop_url, created_by)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        returning ${FILM_COLUMNS}`,
       [
         film.kind,
@@ -228,7 +278,9 @@ adminRouter.post(
         film.release_year ?? null,
         film.duration_minutes ?? null,
         film.director ?? null,
+        film.cast ?? null,
         film.poster_url ?? null,
+        film.backdrop_url ?? null,
         actor.id
       ]
     );

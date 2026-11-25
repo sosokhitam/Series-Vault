@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isSafeExternalHttpsUrl } from '../lib/url.js';
+import { normalizeSafeMediaUrl } from '../lib/url.js';
 
 function optionalText(maxLength: number) {
   return z.preprocess(
@@ -15,15 +15,21 @@ function optionalInteger(min: number, max: number) {
   );
 }
 
-const posterUrl = z.preprocess(
+const mediaUrl = z.preprocess(
   (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
   z
-    .string()
-    .trim()
-    .max(2048)
-    .url('URL poster tidak valid')
-    .refine(isSafeExternalHttpsUrl, 'Poster harus https dan bukan host privat/lokal')
-    .nullable()
+    .union([
+      z.null(),
+      z
+        .string()
+        .trim()
+        .max(2048)
+        .refine(
+          (value) => normalizeSafeMediaUrl(value) !== null,
+          'Gambar harus https publik atau path /images/... tanpa karakter kutip/backslash'
+        )
+        .transform((value) => normalizeSafeMediaUrl(value) as string)
+    ])
     .optional()
 );
 
@@ -35,7 +41,9 @@ const filmShape = {
   release_year: optionalInteger(1888, 2100),
   duration_minutes: optionalInteger(1, 1000),
   director: optionalText(150),
-  poster_url: posterUrl
+  cast: optionalText(500),
+  poster_url: mediaUrl,
+  backdrop_url: mediaUrl
 };
 
 export const filmCreateSchema = z.object({

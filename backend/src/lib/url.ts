@@ -1,16 +1,10 @@
 import { isIP } from 'node:net';
 
 const BLOCKED_SUFFIXES = ['.localhost', '.local', '.internal'];
+const LOCAL_MEDIA_PREFIX = '/images/';
+const DISALLOWED_CHARACTERS = /[\u0000-\u0020\u007f"'\\`<>]/;
 
-export function isSafeExternalHttpsUrl(value: string) {
-  let url: URL;
-
-  try {
-    url = new URL(value);
-  } catch {
-    return false;
-  }
-
+function isSafeExternalUrl(url: URL) {
   if (url.protocol !== 'https:') {
     return false;
   }
@@ -42,4 +36,41 @@ export function isSafeExternalHttpsUrl(value: string) {
   }
 
   return true;
+}
+
+export function normalizeSafeMediaUrl(value: string): string | null {
+  const trimmed = value.trim();
+
+  if (trimmed.length === 0) {
+    return null;
+  }
+
+  if (trimmed.startsWith(LOCAL_MEDIA_PREFIX)) {
+    const fileName = trimmed.slice(LOCAL_MEDIA_PREFIX.length);
+    const valid = fileName.length > 0 && !fileName.includes('..') && /^[A-Za-z0-9._-]+$/.test(fileName);
+    return valid ? trimmed : null;
+  }
+
+  if (DISALLOWED_CHARACTERS.test(trimmed)) {
+    return null;
+  }
+
+  try {
+    const url = new URL(trimmed);
+    return isSafeExternalUrl(url) ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function isSafeMediaUrl(value: string) {
+  return normalizeSafeMediaUrl(value) !== null;
+}
+
+export function isSafeExternalHttpsUrl(value: string) {
+  try {
+    return isSafeExternalUrl(new URL(value));
+  } catch {
+    return false;
+  }
 }

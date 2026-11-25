@@ -9,5 +9,10 @@ export const userStatusSchema = z.object({
 });
 
 export const auditListQuerySchema = z.object({
-  limit: z.coerce.number().int().min(1).max(200).default(100)
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+  offset: z.coerce.number().int().min(0).default(0),
+  action: z.string().trim().max(100).optional(),
+  actor: z.string().trim().max(50).optional(),
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional()
 });

@@ -20,7 +20,11 @@ export type Film = {
   release_year: number | null;
   duration_minutes: number | null;
   director: string | null;
+  cast_members: string | null;
   poster_url: string | null;
+  backdrop_url: string | null;
+  average_rating: number;
+  rating_count: number;
   created_at: string;
   updated_at: string;
 };

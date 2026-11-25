@@ -1,4 +1,4 @@
-import { Router } from 'express';
+﻿import { Router } from 'express';
 import { pool } from '../lib/db.js';
 import { asyncHandler } from '../lib/http.js';
 import { idParamSchema } from '../schemas/admin.js';
@@ -13,13 +13,25 @@ type FilmRow = {
   release_year: number | null;
   duration_minutes: number | null;
   director: string | null;
+  cast_members: string | null;
   poster_url: string | null;
+  backdrop_url: string | null;
+  average_rating: number;
+  rating_count: number;
   created_at: string;
   updated_at: string;
 };
 
-const FILM_COLUMNS = `id, kind, title, synopsis, genre, release_year, duration_minutes,
-  director, poster_url, created_at, updated_at`;
+const FILM_COLUMNS = `f.id, f.kind, f.title, f.synopsis, f.genre, f.release_year,
+  f.duration_minutes, f.director, f.cast_members, f.poster_url, f.backdrop_url,
+  f.created_at, f.updated_at`;
+
+const FILM_SELECT = `${FILM_COLUMNS},
+  coalesce(round(avg(r.score)::numeric, 1), 0)::float8 as average_rating,
+  count(r.id)::int as rating_count`;
+
+const FILM_JOIN = `from public.films f
+  left join public.ratings r on r.film_id = f.id`;
 
 export const filmsRouter = Router();
 
@@ -33,31 +45,31 @@ filmsRouter.get(
     }
 
     const { q, sort, order, limit, offset } = parsed.data;
-    const sortColumn = sort === 'title' ? 'title' : sort === 'release_year' ? 'release_year' : 'created_at';
+    const sortColumn = sort === 'title' ? 'f.title' : sort === 'release_year' ? 'f.release_year' : 'f.created_at';
     const sortOrder = order === 'asc' ? 'asc' : 'desc';
     const params: unknown[] = [];
     let whereClause = '';
 
     if (q && q.length > 0) {
       params.push(`%${q}%`);
-      whereClause = `where title ilike $1`;
+      whereClause = `where f.title ilike $1`;
     }
 
     const limitIndex = params.length + 1;
     const offsetIndex = params.length + 2;
-    const listParams = [...params, limit, offset];
 
     const { rows } = await pool.query<FilmRow>(
-      `select ${FILM_COLUMNS}
-       from public.films
+      `select ${FILM_SELECT}
+       ${FILM_JOIN}
        ${whereClause}
-       order by ${sortColumn} ${sortOrder} nulls last, id
+       group by f.id
+       order by ${sortColumn} ${sortOrder} nulls last, f.id
        limit $${limitIndex} offset $${offsetIndex}`,
-      listParams
+      [...params, limit, offset]
     );
 
     const count = await pool.query<{ count: number }>(
-      `select count(*)::int as count from public.films ${whereClause}`,
+      `select count(*)::int as count from public.films f ${whereClause}`,
       params
     );
 
@@ -80,7 +92,10 @@ filmsRouter.get(
     }
 
     const { rows } = await pool.query<FilmRow>(
-      `select ${FILM_COLUMNS} from public.films where id = $1`,
+      `select ${FILM_SELECT}
+       ${FILM_JOIN}
+       where f.id = $1
+       group by f.id`,
       [parsed.data.id]
     );
 

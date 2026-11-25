@@ -11,7 +11,9 @@ type FilmForm = {
   release_year: string;
   duration_minutes: string;
   director: string;
+  cast: string;
   poster_url: string;
+  backdrop_url: string;
 };
 
 const emptyForm: FilmForm = {
@@ -22,7 +24,9 @@ const emptyForm: FilmForm = {
   release_year: '',
   duration_minutes: '',
   director: '',
-  poster_url: ''
+  cast: '',
+  poster_url: '',
+  backdrop_url: ''
 };
 
 function toForm(film: Film): FilmForm {
@@ -34,7 +38,9 @@ function toForm(film: Film): FilmForm {
     release_year: film.release_year === null ? '' : String(film.release_year),
     duration_minutes: film.duration_minutes === null ? '' : String(film.duration_minutes),
     director: film.director ?? '',
-    poster_url: film.poster_url ?? ''
+    cast: film.cast_members ?? '',
+    poster_url: film.poster_url ?? '',
+    backdrop_url: film.backdrop_url ?? ''
   };
 }
 
@@ -106,7 +112,9 @@ export function AdminFilmsPage() {
       release_year: form.release_year === '' ? null : Number(form.release_year),
       duration_minutes: form.duration_minutes === '' ? null : Number(form.duration_minutes),
       director: form.director.trim(),
-      poster_url: form.poster_url.trim()
+      cast: form.cast.trim(),
+      poster_url: form.poster_url.trim(),
+      backdrop_url: form.backdrop_url.trim()
     };
 
     try {
@@ -276,17 +284,38 @@ export function AdminFilmsPage() {
                   maxLength={150}
                 />
               </label>
+
+              <label className="field">
+                <span>Pemeran (pisahkan koma)</span>
+                <input
+                  value={form.cast}
+                  onChange={(event) => updateField('cast', event.target.value)}
+                  maxLength={500}
+                />
+              </label>
             </div>
 
-            <label className="field">
-              <span>URL Poster (https)</span>
-              <input
-                value={form.poster_url}
-                onChange={(event) => updateField('poster_url', event.target.value)}
-                placeholder="https://images.example.com/poster.jpg"
-                maxLength={2048}
-              />
-            </label>
+            <div className="form-grid">
+              <label className="field">
+                <span>URL Poster (https atau /images/...)</span>
+                <input
+                  value={form.poster_url}
+                  onChange={(event) => updateField('poster_url', event.target.value)}
+                  placeholder="https://... atau /images/poster.jpg"
+                  maxLength={2048}
+                />
+              </label>
+
+              <label className="field">
+                <span>URL Backdrop (https atau /images/...)</span>
+                <input
+                  value={form.backdrop_url}
+                  onChange={(event) => updateField('backdrop_url', event.target.value)}
+                  placeholder="https://... atau /images/hero.jpg"
+                  maxLength={2048}
+                />
+              </label>
+            </div>
 
             <label className="field">
               <span>Sinopsis</span>

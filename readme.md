@@ -52,6 +52,8 @@ Aplikasi web katalog film & serial dengan autentikasi mandiri, pemisahan role Ad
 │  ├─ scripts/check-db.ts
 │  ├─ scripts/create-admin.ts
 │  ├─ scripts/seed-users.ts
+│  ├─ scripts/seed-films.ts
+│  ├─ seed/films.json            # data awal katalog (bukan runtime)
 │  ├─ docker-entrypoint.sh
 │  ├─ .env.example
 │  └─ Dockerfile
@@ -62,7 +64,8 @@ Aplikasi web katalog film & serial dengan autentikasi mandiri, pemisahan role Ad
 │  └─ Dockerfile
 └─ supabase/migrations/
    ├─ 20261111170000_init.sql            # iterasi awal (legacy)
-   └─ 20261116130000_own_auth_schema.sql # skema aktif
+   ├─ 20261116130000_own_auth_schema.sql # auth & tabel utama
+   └─ 20261118120000_film_media_fields.sql # backdrop_url + cast_members
 ```
 
 ## Prasyarat
@@ -115,6 +118,7 @@ Aplikasi web katalog film & serial dengan autentikasi mandiri, pemisahan role Ad
 
    ```powershell
    docker compose exec api npm run seed:users
+   docker compose exec api npm run seed:films
    ```
 
 ### Akun Uji
@@ -153,6 +157,7 @@ npm run check:db             # tes koneksi PostgreSQL
 npm run check:admin          # uji RBAC + CRUD + status user + audit
 npm run create:admin -- <username> <password>
 npm run seed:users           # user_satu & user_dua
+npm run seed:films           # data contoh katalog ke database
 ```
 
 Frontend (dari `frontend/`):
@@ -175,16 +180,20 @@ npm run preview
 | `/admin` | ADMIN | Dashboard admin + statistik |
 | `/admin/films` | ADMIN | CRUD katalog, pencarian, form tambah/ubah |
 | `/admin/users` | ADMIN | Daftar pengguna + aktivasi/nonaktivasi USER |
-| `/admin/audit-logs` | ADMIN | 100 aktivitas terakhir |
+| `/admin/audit-logs` | ADMIN | Audit log dengan filter aksi/aktor/tanggal + pagination |
 
 Route dijaga di sisi klien: guest diarahkan ke `/login`, USER yang membuka `/admin` dikembalikan ke `/dashboard`, dan ADMIN yang membuka area user diarahkan ke `/admin`.
 
 ## Modul Admin
 
-- **Katalog**: tambah, ubah, hapus, dan cari film/serial. Field mengikuti proposal: jenis, judul, sinopsis, genre, tahun rilis, durasi, sutradara, poster.
-- **Validasi poster**: hanya `https://` dengan host publik. IP literal/privat, `localhost`, `.local`, dan `.internal` ditolak (mitigasi SSRF).
+- **Katalog**: tambah, ubah, hapus, dan cari film/serial. Field: jenis, judul, sinopsis, genre (dipisah koma), tahun rilis, durasi, sutradara, pemeran, poster, dan backdrop.
+- **Sumber konten**: semua data berasal dari database. `seed:films` memasukkan 8 contoh awal; setelah itu sepenuhnya dikelola admin. Semua poster/backdrop contoh memakai URL TMDB (tidak ada file gambar lokal).
+- **Rating mulai 0**: tidak ada rating awal. Katalog menampilkan `0.0 (0 rating)` sampai user memberi rating 1–5.
+- **Hanya katalog**: tidak ada streaming/trailer/tombol menonton; detail hanya metadata, rating, dan (nanti) playlist/komentar.
+- **Hero otomatis**: tiga film terbaru dipakai sebagai hero carousel, bukan data statis.
+- **Validasi gambar**: `https://` host publik (katalog saat ini memakai TMDB); path lokal `/images/...` masih didukung untuk aset sendiri. IP literal/privat, `localhost`, `.local`, dan `.internal` ditolak (mitigasi SSRF). URL dinormalisasi; karakter kutip/backslash/whitespace ditolak agar tidak bisa merusak CSS. Gambar memakai `referrerPolicy="no-referrer"`; jika gagal dimuat, fallback berupa gambar SVG data-URI (tanpa file lokal).
 - **Manajemen pengguna**: daftar akun, aktivasi/nonaktivasi akun USER. Menonaktifkan akun langsung menghapus sesinya; admin tidak dapat menonaktifkan akun sendiri atau akun ADMIN lain.
-- **Audit log**: setiap login/logout dan aksi admin dicatat ke `audit_logs` tanpa password/token.
+- **Audit log**: setiap login/logout dan aksi admin dicatat ke `audit_logs` tanpa password/token. Data tidak dihapus otomatis; UI menyediakan filter aksi/aktor/tanggal, pilihan ukuran halaman, dan pagination (10/25/50/100 per halaman).
 - **Statistik**: jumlah film, user, komentar, dan audit log pada dashboard.
 
 Seluruh endpoint `/api/admin/*` memakai `requireAuth` + `requireAdmin` (deny by default) dan validasi Zod. Query database memakai parameter binding; kolom sorting dan update memakai allowlist.
@@ -220,7 +229,7 @@ Supabase dipakai **hanya sebagai PostgreSQL**. Supabase Auth, Data API, dan `ser
 ### Skema Aktif
 
 - `users` — `username` unik, `password_hash` (bcrypt cost 12), `role` (`USER`/`ADMIN`), `is_active`.
-- `films` — `kind` (`FILM`/`SERIES`), judul, sinopsis, genre, tahun rilis, durasi, sutradara, `poster_url`.
+- `films` — `kind` (`FILM`/`SERIES`), judul, sinopsis, genre, tahun rilis, durasi, sutradara, `cast_members`, `poster_url`, `backdrop_url`.
 - `playlists` + `playlist_items` — playlist pribadi milik user.
 - `ratings` — skor 1–5, unik per user+film.
 - `comments` — komentar user per film.
@@ -249,12 +258,12 @@ Endpoint:
 | POST | `/api/logout` | Hapus sesi server + cookie |
 | GET | `/api/me` | Profil dari sesi aktif |
 | GET | `/api/health` | Status API + database |
-| GET | `/api/films` | Katalog publik (`q`, `sort`, `order`, `limit`, `offset`) |
-| GET | `/api/films/:id` | Detail film |
+| GET | `/api/films` | Katalog publik (`q`, `sort`, `order`, `limit`, `offset`) + `average_rating`, `rating_count` |
+| GET | `/api/films/:id` | Detail film + agregat rating |
 | GET | `/api/admin/stats` | Statistik dashboard (ADMIN) |
 | GET | `/api/admin/users` | Daftar pengguna (ADMIN) |
 | PATCH | `/api/admin/users/:id/status` | Aktif/nonaktif akun USER (ADMIN) |
-| GET | `/api/admin/audit-logs` | Audit log terbaru (ADMIN) |
+| GET | `/api/admin/audit-logs` | Audit log (ADMIN): `limit` (maks 100), `offset`, `action`, `actor`, `from`, `to`; response berisi `items`, `total`, `actions` |
 | POST | `/api/admin/films` | Tambah film (ADMIN) |
 | PATCH | `/api/admin/films/:id` | Ubah film (ADMIN) |
 | DELETE | `/api/admin/films/:id` | Hapus film (ADMIN) |
@@ -269,7 +278,7 @@ npm run check:admin
 
 Hasil pengujian manual terakhir:
 
-- `check:admin`: **19/19 PASS** — RBAC admin/user, CRUD film, validasi poster privat/HTTP, aktivasi/nonaktivasi user, pencabutan sesi, audit log.
+- `check:admin`: **25/25 PASS** — RBAC admin/user, CRUD film + cast/backdrop, rating awal 0, validasi poster privat/HTTP/kutip, aktivasi/nonaktivasi user, pencabutan sesi, pagination/filter audit log.
 
 - Registrasi tanpa CSRF → **403**; token salah → **403**.
 - CSRF token dirotasi setelah login.

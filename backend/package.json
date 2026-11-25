@@ -11,7 +11,8 @@
     "check:db": "tsx scripts/check-db.ts",
     "check:admin": "tsx scripts/check-admin.ts",
     "create:admin": "tsx scripts/create-admin.ts",
-    "seed:users": "tsx scripts/seed-users.ts"
+    "seed:users": "tsx scripts/seed-users.ts",
+    "seed:films": "tsx scripts/seed-films.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
