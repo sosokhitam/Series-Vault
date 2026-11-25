@@ -54,3 +54,27 @@ export type AdminStats = {
   comments: number;
   audit_logs: number;
 };
+
+export type PlaylistSummary = {
+  id: string;
+  name: string;
+  description: string | null;
+  item_count: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ProfileComment = {
+  id: string;
+  body: string;
+  user_id: string;
+  username: string;
+  created_at: string;
+  score: number | null;
+};
+
+export type UserStats = {
+  playlists: number;
+  ratings: number;
+  comments: number;
+};

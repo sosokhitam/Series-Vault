@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
-import { apiFetch } from '../lib/api';
+import { ApiError, apiFetch } from '../lib/api';
 import {
   ArrowRightIcon,
   ChevronRightIcon,
@@ -13,15 +14,11 @@ import {
   StarIcon,
   TvIcon
 } from '../components/Icons';
-import type { Film } from '../types';
+import { StarRating } from '../components/StarRating';
+import { FALLBACK_BACKDROP, FALLBACK_POSTER, cssUrl } from '../lib/media';
+import type { Film, PlaylistSummary, ProfileComment } from '../types';
 
-function fallbackImage(width: number, height: number, label: string) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="#0f172a"/><text x="50%" y="50%" fill="#64748b" font-family="system-ui, sans-serif" font-size="${Math.round(width / 18)}" text-anchor="middle" dominant-baseline="middle">${label}</text></svg>`;
-  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
-}
 
-const FALLBACK_POSTER = fallbackImage(500, 750, 'No Poster');
-const FALLBACK_BACKDROP = fallbackImage(1280, 720, 'SeriesVault');
 
 type HomeCategory = {
   id: string;
@@ -44,12 +41,19 @@ function kindLabel(kind: Film['kind']) {
 }
 
 function formatDuration(minutes: number | null) {
-  return minutes ? `${minutes} mnt` : '—';
+  return minutes ? `${minutes} mnt` : '-';
 }
 
-function cssUrl(value: string) {
-  return `url("${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}")`;
+function formatCommentDate(value: string) {
+  return new Date(value).toLocaleString('id-ID');
 }
+
+type MyReview = {
+  id: string;
+  body: string;
+  user_id: string;
+  created_at: string;
+};
 
 function iconForGenre(name: string): HomeCategory['icon'] {
   const value = name.toLowerCase();
@@ -64,12 +68,28 @@ function iconForGenre(name: string): HomeCategory['icon'] {
 
 export function HomePage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [films, setFilms] = useState<Film[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const [selectedMovie, setSelectedMovie] = useState<Film | null>(null);
+  const [myRating, setMyRating] = useState<number | null>(null);
+  const [modalComments, setModalComments] = useState<ProfileComment[]>([]);
+  const [modalCommentTotal, setModalCommentTotal] = useState(0);
+  const [commentText, setCommentText] = useState('');
+  const [modalBusy, setModalBusy] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
+  const [modalNotice, setModalNotice] = useState<string | null>(null);
+  const [showRatingForm, setShowRatingForm] = useState(false);
+  const [showCommentForm, setShowCommentForm] = useState(false);
+  const [modalPlaylists, setModalPlaylists] = useState<PlaylistSummary[]>([]);
+  const [modalPlaylistId, setModalPlaylistId] = useState('');
+  const [myReview, setMyReview] = useState<MyReview | null>(null);
+  const [showReviewForm, setShowReviewForm] = useState(false);
+  const [reviewScore, setReviewScore] = useState(0);
+  const [reviewText, setReviewText] = useState('');
   const carouselRef = useRef<HTMLDivElement>(null);
 
   const searchQuery = searchParams.get('q') || '';
@@ -106,6 +126,68 @@ export function HomePage() {
 
     return () => clearInterval(timer);
   }, [heroFilms.length]);
+
+  useEffect(() => {
+    const filmId = selectedMovie?.id;
+
+    if (!filmId) return;
+
+    let active = true;
+
+    setMyRating(null);
+    setModalComments([]);
+    setModalCommentTotal(0);
+    setCommentText('');
+    setModalError(null);
+    setModalNotice(null);
+    setShowRatingForm(false);
+    setShowCommentForm(false);
+    setShowReviewForm(false);
+    setMyReview(null);
+    setReviewText('');
+    setReviewScore(0);
+    setModalPlaylists([]);
+    setModalPlaylistId('');
+
+    apiFetch<{ items: ProfileComment[]; total: number }>(
+      `/films/${filmId}/comments?limit=10`
+    )
+      .then((data) => {
+        if (!active) return;
+        setModalComments(data.items);
+        setModalCommentTotal(data.total);
+      })
+      .catch((reason: unknown) => {
+        if (active) {
+          setModalError(reason instanceof Error ? reason.message : 'Gagal memuat komentar');
+        }
+      });
+
+    if (user) {
+      apiFetch<{ review: MyReview | null; score: number | null }>(`/films/${filmId}/review`)
+        .then((data) => {
+          if (!active) return;
+          setMyReview(data.review);
+          setMyRating(data.score);
+          setReviewScore(data.score ?? 0);
+        })
+        .catch(() => undefined);
+
+      apiFetch<{ items: PlaylistSummary[] }>('/playlists')
+        .then((data) => {
+          if (!active) return;
+          setModalPlaylists(data.items);
+          setModalPlaylistId(data.items[0]?.id ?? '');
+        })
+        .catch(() => {
+          if (active) setModalPlaylists([]);
+        });
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [selectedMovie?.id, user?.id]);
 
   const categories = useMemo(() => {
     const map = new Map<string, HomeCategory>();
@@ -204,6 +286,266 @@ export function HomePage() {
     }
   }
 
+  function applyFilmRating(filmId: string, averageRating: number, ratingCount: number) {
+    setFilms((current) =>
+      current.map((film) =>
+        film.id === filmId
+          ? { ...film, average_rating: averageRating, rating_count: ratingCount }
+          : film
+      )
+    );
+    setSelectedMovie((current) =>
+      current && current.id === filmId
+        ? { ...current, average_rating: averageRating, rating_count: ratingCount }
+        : current
+    );
+  }
+
+  async function handleModalRate(score: number) {
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+
+    if (!selectedMovie) return;
+    setModalBusy(true);
+    setModalError(null);
+    setModalNotice(null);
+
+    try {
+      const data = await apiFetch<{
+        score: number;
+        average_rating: number;
+        rating_count: number;
+      }>(`/ratings/${selectedMovie.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ score })
+      });
+      setMyRating(data.score);
+      applyFilmRating(selectedMovie.id, data.average_rating, data.rating_count);
+      setShowRatingForm(false);
+      setModalNotice('Rating tersimpan.');
+    } catch (reason: unknown) {
+      if (reason instanceof ApiError && reason.status === 401) {
+        setModalError('Sesi berakhir. Silakan login ulang.');
+        navigate('/login');
+        return;
+      }
+
+      setModalError(reason instanceof Error ? reason.message : 'Gagal menyimpan rating');
+    } finally {
+      setModalBusy(false);
+    }
+  }
+
+  async function handleModalClearRating() {
+    if (!selectedMovie) return;
+    setModalBusy(true);
+    setModalError(null);
+
+    try {
+      const data = await apiFetch<{
+        score: number | null;
+        average_rating: number;
+        rating_count: number;
+      }>(`/ratings/${selectedMovie.id}`, { method: 'DELETE' });
+      setMyRating(data.score);
+      applyFilmRating(selectedMovie.id, data.average_rating, data.rating_count);
+      setShowRatingForm(false);
+      setModalNotice('Rating dihapus.');
+    } catch (reason: unknown) {
+      if (reason instanceof ApiError && reason.status === 401) {
+        setModalError('Sesi berakhir. Silakan login ulang.');
+        navigate('/login');
+        return;
+      }
+
+      setModalError(reason instanceof Error ? reason.message : 'Gagal menghapus rating');
+    } finally {
+      setModalBusy(false);
+    }
+  }
+
+  async function handleModalComment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+
+    if (!selectedMovie || commentText.trim().length === 0) return;
+    setModalBusy(true);
+    setModalError(null);
+    setModalNotice(null);
+
+    try {
+      const data = await apiFetch<{ comment: ProfileComment }>(
+        `/films/${selectedMovie.id}/comments`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ body: commentText })
+        }
+      );
+      setModalComments((current) => [data.comment, ...current]);
+      setModalCommentTotal((current) => current + 1);
+      setCommentText('');
+      setShowCommentForm(false);
+      setModalNotice('Komentar ditambahkan.');
+    } catch (reason: unknown) {
+      if (reason instanceof ApiError && reason.status === 401) {
+        setModalError('Sesi berakhir. Silakan login ulang.');
+        navigate('/login');
+        return;
+      }
+
+      setModalError(reason instanceof Error ? reason.message : 'Gagal menambah komentar');
+    } finally {
+      setModalBusy(false);
+    }
+  }
+
+  async function handleModalAddToWatchlist() {
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+
+    if (!selectedMovie || !modalPlaylistId) return;
+    setModalBusy(true);
+    setModalError(null);
+    setModalNotice(null);
+
+    try {
+      const data = await apiFetch<{ added: boolean }>(
+        `/playlists/${modalPlaylistId}/items`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ film_id: selectedMovie.id })
+        }
+      );
+      setModalNotice(
+        data.added ? 'Film ditambahkan ke watchlist.' : 'Film sudah ada di watchlist.'
+      );
+    } catch (reason: unknown) {
+      if (reason instanceof ApiError && reason.status === 401) {
+        setModalError('Sesi berakhir. Silakan login ulang.');
+        navigate('/login');
+        return;
+      }
+
+      setModalError(reason instanceof Error ? reason.message : 'Gagal menambah ke watchlist');
+    } finally {
+      setModalBusy(false);
+    }
+  }
+
+  async function handleModalSubmitReview(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+
+    if (!selectedMovie || reviewText.trim().length === 0) return;
+    setModalBusy(true);
+    setModalError(null);
+    setModalNotice(null);
+
+    try {
+      const data = await apiFetch<{
+        review: MyReview;
+        score: number;
+        average_rating: number;
+        rating_count: number;
+      }>(`/films/${selectedMovie.id}/review`, {
+        method: 'PUT',
+        body: JSON.stringify({ score: reviewScore, body: reviewText })
+      });
+
+      setMyReview(data.review);
+      setMyRating(data.score);
+      applyFilmRating(selectedMovie.id, data.average_rating, data.rating_count);
+      setModalComments((current) => [
+        { ...data.review, username: user.username, score: data.score },
+        ...current.filter((comment) => comment.id !== data.review.id)
+      ]);
+      setModalCommentTotal((current) => current + 1);
+      setReviewText('');
+      setShowReviewForm(false);
+      setModalNotice('Review berhasil dikirim.');
+    } catch (reason: unknown) {
+      if (reason instanceof ApiError && reason.status === 401) {
+        setModalError('Sesi berakhir. Silakan login ulang.');
+        navigate('/login');
+        return;
+      }
+
+      setModalError(reason instanceof Error ? reason.message : 'Gagal mengirim review');
+    } finally {
+      setModalBusy(false);
+    }
+  }
+
+  async function handleModalDeleteReview() {
+    if (!myReview) return;
+
+    if (!window.confirm('Hapus review Anda? Setelah dihapus, Anda dapat membuat review baru.')) {
+      return;
+    }
+
+    setModalBusy(true);
+    setModalError(null);
+
+    try {
+      await apiFetch(`/comments/${myReview.id}`, { method: 'DELETE' });
+      setModalComments((current) => current.filter((comment) => comment.id !== myReview.id));
+      setModalCommentTotal((current) => Math.max(0, current - 1));
+      setMyReview(null);
+      setReviewScore(myRating ?? 0);
+      setReviewText('');
+      setModalNotice('Review dihapus. Anda dapat membuat review baru.');
+    } catch (reason: unknown) {
+      if (reason instanceof ApiError && reason.status === 401) {
+        setModalError('Sesi berakhir. Silakan login ulang.');
+        navigate('/login');
+        return;
+      }
+
+      setModalError(reason instanceof Error ? reason.message : 'Gagal menghapus review');
+    } finally {
+      setModalBusy(false);
+    }
+  }
+
+  async function handleModalDeleteComment(comment: ProfileComment) {
+    if (!window.confirm('Hapus komentar ini?')) return;
+    setModalError(null);
+
+    try {
+      await apiFetch(`/comments/${comment.id}`, { method: 'DELETE' });
+      setModalComments((current) => current.filter((item) => item.id !== comment.id));
+      setModalCommentTotal((current) => Math.max(0, current - 1));
+
+      if (myReview?.id === comment.id) {
+        setMyReview(null);
+        setReviewScore(myRating ?? 0);
+      }
+
+      setModalNotice('Komentar dihapus.');
+    } catch (reason: unknown) {
+      if (reason instanceof ApiError && reason.status === 401) {
+        setModalError('Sesi berakhir. Silakan login ulang.');
+        navigate('/login');
+        return;
+      }
+
+      setModalError(reason instanceof Error ? reason.message : 'Gagal menghapus komentar');
+    }
+  }
+
+  const visibleComments = modalComments.filter((comment) => comment.id !== myReview?.id);
   const heroGenres = activeFilm ? splitGenres(activeFilm.genre) : [];
   const heroTitleWords = activeFilm ? activeFilm.title.split(' ') : [];
   const heroLastWord = heroTitleWords.length > 0 ? heroTitleWords[heroTitleWords.length - 1] : '';
@@ -223,7 +565,7 @@ export function HomePage() {
             <div className="hero-eyebrow">
               <span className="hero-eyebrow-text">
                 {activeFilm
-                  ? `${kindLabel(activeFilm.kind).toUpperCase()} · ${heroGenres.slice(0, 2).join(' · ') || 'KATALOG'}`
+                  ? `${kindLabel(activeFilm.kind).toUpperCase()} | ${heroGenres.slice(0, 2).join(' | ') || 'KATALOG'}`
                   : 'KATALOG MINI FILM & SERIAL'}
               </span>
               <span className="hero-eyebrow-line" />
@@ -524,11 +866,218 @@ export function HomePage() {
                   ) : null}
                 </div>
 
+                <div className="modal-watchlist-inline">
+                  <div className="modal-interactions-head">
+                    <h3>Simpan ke Watchlist</h3>
+                  </div>
+
+                  {user ? (
+                    modalPlaylists.length > 0 ? (
+                      <div className="modal-watchlist-form">
+                        <select
+                          value={modalPlaylistId}
+                          onChange={(event) => setModalPlaylistId(event.target.value)}
+                          aria-label="Pilih watchlist"
+                        >
+                          {modalPlaylists.map((playlist) => (
+                            <option key={playlist.id} value={playlist.id}>
+                              {playlist.name} ({playlist.item_count})
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          className="button button-primary button-sm"
+                          onClick={() => void handleModalAddToWatchlist()}
+                          disabled={!modalPlaylistId || modalBusy}
+                        >
+                          Tambah
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="muted">
+                        Belum punya watchlist.{' '}
+                        <Link to="/watchlist" className="text-link">
+                          Buat watchlist
+                        </Link>
+                      </p>
+                    )
+                  ) : (
+                    <p className="muted">
+                      <Link to="/login" className="text-link">
+                        Login
+                      </Link>{' '}
+                      untuk menyimpan ke watchlist.
+                    </p>
+                  )}
+                </div>
+
                 <p className="muted">
                   Ini katalog metadata. SeriesVault tidak menyediakan streaming atau tautan
                   menonton.
                 </p>
-              </div>
+
+                </div>
+
+                <div className="modal-interactions">
+                  <div className="modal-interactions-head">
+                    <h3>Rating &amp; Komentar</h3>
+                    <span className="muted">{modalCommentTotal} komentar</span>
+                  </div>
+
+                  {user ? (
+                    <>
+                      {myReview ? (
+                        <div className="modal-review-status">
+                          <div className="review-head">
+                            <strong>{user.username}</strong>
+                            <div className="review-meta">
+                              <StarRating score={myRating} />
+                              <span className="comment-date">
+                                {formatCommentDate(myReview.created_at)}
+                              </span>
+                            </div>
+                          </div>
+                          <p className="comment-body">{myReview.body}</p>
+                          <button
+                            type="button"
+                            className="text-button danger"
+                            onClick={() => void handleModalDeleteReview()}
+                            disabled={modalBusy}
+                          >
+                            Hapus review
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="modal-rating-status">
+                            <span className="muted">
+                              {myRating === null
+                                ? 'Anda belum memberi review'
+                                : `Rating Anda: ${myRating}/5`}
+                            </span>
+                          </div>
+
+                          <div className="modal-interaction-buttons">
+                            <button
+                              type="button"
+                              className={
+                                showReviewForm
+                                  ? 'button button-ghost button-sm'
+                                  : 'button button-primary button-sm'
+                              }
+                              onClick={() => {
+                                if (!showReviewForm) {
+                                  setReviewScore(myRating ?? 0);
+                                  setReviewText('');
+                                }
+                                setShowReviewForm((current) => !current);
+                              }}
+                              disabled={modalBusy}
+                            >
+                              {showReviewForm ? 'Batal review' : 'Beri Review'}
+                            </button>
+                          </div>
+
+                          {showReviewForm ? (
+                            <form className="modal-comment-form" onSubmit={handleModalSubmitReview}>
+                              <div className="rating-stars">
+                                {[1, 2, 3, 4, 5].map((score) => (
+                                  <button
+                                    key={score}
+                                    type="button"
+                                    className={
+                                      score <= reviewScore ? 'star-button active' : 'star-button'
+                                    }
+                                    onClick={() => setReviewScore(score)}
+                                    disabled={modalBusy}
+                                    aria-label={`Beri ${score} bintang`}
+                                  >
+                                    <StarIcon />
+                                  </button>
+                                ))}
+                              </div>
+
+                              <textarea
+                                value={reviewText}
+                                onChange={(event) => setReviewText(event.target.value)}
+                                rows={3}
+                                maxLength={2000}
+                                placeholder="Tulis review Anda..."
+                                required
+                              />
+
+                              <div className="modal-interaction-buttons">
+                                <button
+                                  type="submit"
+                                  className="button button-primary button-sm"
+                                  disabled={modalBusy || reviewScore < 1 || reviewText.trim().length === 0}
+                                >
+                                  Kirim Review
+                                </button>
+                                <button
+                                  type="button"
+                                  className="button button-ghost button-sm"
+                                  onClick={() => setShowReviewForm(false)}
+                                  disabled={modalBusy}
+                                >
+                                  Batal
+                                </button>
+                              </div>
+                            </form>
+                          ) : null}
+                        </>
+                      )}
+
+                    </>
+                  ) : (
+                    <p className="muted">
+                      <Link to="/login" className="text-link">
+                        Login
+                      </Link>{' '}
+                      untuk memberi rating dan komentar.
+                    </p>
+                  )}
+
+                  {modalNotice ? <p className="alert alert-success">{modalNotice}</p> : null}
+                  {modalError ? <p className="alert alert-error">{modalError}</p> : null}
+
+                  {visibleComments.length === 0 ? (
+                    <p className="muted">Belum ada review dari user lain.</p>
+                  ) : (
+                    <div className="modal-comment-list">
+                      {visibleComments.map((comment) => {
+                        const canDelete =
+                          user && (comment.user_id === user.id || user.role === 'ADMIN');
+
+                        return (
+                          <article key={comment.id} className="modal-comment">
+                            <div className="comment-head">
+                              <strong>{comment.username}</strong>
+                              <div className="review-meta">
+                                <StarRating score={comment.score} />
+                                <span className="comment-date">
+                                  {formatCommentDate(comment.created_at)}
+                                </span>
+                              </div>
+                            </div>
+                            <p className="comment-body">{comment.body}</p>
+                            {canDelete ? (
+                              <button
+                                type="button"
+                                className="text-button danger"
+                                onClick={() => void handleModalDeleteComment(comment)}
+                              >
+                                Hapus
+                              </button>
+                            ) : null}
+                          </article>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                </div>
             </div>
           </div>
         </div>
@@ -539,7 +1088,7 @@ export function HomePage() {
           <summary className="system-details-summary">
             <span className="system-indicator-dot" />
             <span>Spesifikasi &amp; Keamanan Sistem SeriesVault</span>
-            <span className="system-details-arrow">▾</span>
+            <span className="system-details-arrow">v</span>
           </summary>
           <div className="system-details-content">
             <div className="system-spec-grid">
@@ -563,7 +1112,7 @@ export function HomePage() {
             <p className="system-status-note">
               {user
                 ? `Masuk sebagai ${user.username} (${user.role === 'ADMIN' ? 'Administrator' : 'User'}).`
-                : 'Login untuk memberi rating dan menyimpan playlist pribadi.'}
+                : 'Login untuk memberi rating dan menyimpan watchlist pribadi.'}
             </p>
           </div>
         </details>

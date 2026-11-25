@@ -18,6 +18,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    function handleUnauthorized() {
+      clearCsrfToken();
+      setUser(null);
+    }
+
+    window.addEventListener('sv:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('sv:unauthorized', handleUnauthorized);
+  }, []);
+
+  useEffect(() => {
     let active = true;
 
     apiFetch<AuthResponse>('/me')

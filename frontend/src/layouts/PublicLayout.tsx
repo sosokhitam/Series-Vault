@@ -3,14 +3,14 @@ import { useState, useEffect } from 'react';
 import type { FormEvent, ChangeEvent } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { ProfileMenu } from '../components/ProfileMenu';
-import { BrandLogoIcon, SearchIcon, MoonIcon } from '../components/Icons';
+import { ThemeToggle } from '../components/ThemeToggle';
+import { BrandLogoIcon, SearchIcon } from '../components/Icons';
 
 export function PublicLayout() {
   const { user } = useAuth();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchValue, setSearchValue] = useState(searchParams.get('q') || '');
-  const [isDarkMode, setIsDarkMode] = useState(true);
 
   // Sync internal state if URL param changes externally
   useEffect(() => {
@@ -40,16 +40,12 @@ export function PublicLayout() {
     setSearchParams(newParams);
   }
 
-  function toggleTheme() {
-    setIsDarkMode(!isDarkMode);
-  }
-
   const isHomeActive = location.pathname === '/' && !searchParams.get('category');
   const isFilmActive = searchParams.get('category') === 'Film';
   const isSerialActive = searchParams.get('category') === 'Serial';
 
   return (
-    <div className={`app-shell ${isDarkMode ? 'dark-theme' : 'midnight-theme'}`}>
+    <div className="app-shell">
       <header className="topbar">
         <div className="topbar-left">
           <Link to="/" className="brand" aria-label="SeriesVault Home">
@@ -103,15 +99,7 @@ export function PublicLayout() {
             </button>
           </form>
 
-          <button
-            type="button"
-            className="theme-toggle-btn"
-            onClick={toggleTheme}
-            title={isDarkMode ? 'Mode Gelap (Aktif)' : 'Mode Midnight'}
-            aria-label="Ubah tema"
-          >
-            <MoonIcon />
-          </button>
+          <ThemeToggle />
 
           {user ? (
             <div className="topbar-user-actions">

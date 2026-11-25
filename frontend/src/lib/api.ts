@@ -2,6 +2,16 @@ let csrfToken: string | null = null;
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
 export function setCsrfToken(token: string) {
   csrfToken = token;
 }
@@ -63,7 +73,12 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
       body && typeof body === 'object' && 'error' in body && body.error
         ? body.error
         : `Request failed (${response.status})`;
-    throw new Error(message);
+
+    if (response.status === 401 && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('sv:unauthorized'));
+    }
+
+    throw new ApiError(message, response.status);
   }
 
   return body as T;

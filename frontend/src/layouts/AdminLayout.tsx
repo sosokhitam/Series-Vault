@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { ProfileMenu } from '../components/ProfileMenu';
+import { ThemeToggle } from '../components/ThemeToggle';
 
 const sidebarLinkClass = ({ isActive }: { isActive: boolean }) =>
   isActive ? 'sidebar-link active' : 'sidebar-link';
@@ -43,7 +44,10 @@ export function AdminLayout() {
             <span className="admin-topbar-label">Ruang kerja</span>
             <strong>Administrator</strong>
           </div>
-          <ProfileMenu />
+          <div className="topbar-user-actions">
+            <ThemeToggle />
+            <ProfileMenu />
+          </div>
         </header>
         <main className="admin-content">
           <Outlet />

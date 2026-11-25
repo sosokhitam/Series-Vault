@@ -2,7 +2,7 @@
 
 Tugas Besar Mata Kuliah Keamanan Perangkat Lunak — Program Studi Teknik Informatika, Institut Teknologi Sumatera.
 
-Aplikasi web katalog film & serial dengan autentikasi mandiri, pemisahan role Admin/User, katalog publik, playlist pribadi, rating, dan komentar.
+Aplikasi web katalog film & serial dengan autentikasi mandiri, pemisahan role Admin/User, katalog publik, watchlist pribadi, rating, dan review.
 
 ## Anggota Kelompok
 
@@ -155,6 +155,7 @@ npm run build
 npm start
 npm run check:db             # tes koneksi PostgreSQL
 npm run check:admin          # uji RBAC + CRUD + status user + audit
+npm run check:user           # uji watchlist, rating, review, IDOR
 npm run create:admin -- <username> <password>
 npm run seed:users           # user_satu & user_dua
 npm run seed:films           # data contoh katalog ke database
@@ -176,7 +177,9 @@ npm run preview
 | `/` | Publik | Landing page + tombol Login/Registrasi |
 | `/login` | Guest | Form login; Admin diarahkan ke `/admin` |
 | `/register` | Guest | Registrasi user lalu login otomatis |
-| `/dashboard` | USER | Dashboard user dengan navbar atas + profil |
+| `/dashboard` | USER | Dashboard user dengan sidebar + profil + statistik |
+| `/watchlist` | USER | Daftar watchlist pribadi; form buat muncul setelah tombol diklik |
+| `/watchlist/:id` | USER | Detail watchlist, ubah, hapus, keluarkan film |
 | `/admin` | ADMIN | Dashboard admin + statistik |
 | `/admin/films` | ADMIN | CRUD katalog, pencarian, form tambah/ubah |
 | `/admin/users` | ADMIN | Daftar pengguna + aktivasi/nonaktivasi USER |
@@ -184,17 +187,25 @@ npm run preview
 
 Route dijaga di sisi klien: guest diarahkan ke `/login`, USER yang membuka `/admin` dikembalikan ke `/dashboard`, dan ADMIN yang membuka area user diarahkan ke `/admin`.
 
+## Modul User
+
+- **Detail film lewat modal katalog** (tanpa halaman terpisah): poster, backdrop, metadata, kredit, rating agregat, form review (rating + komentar), dan simpan ke watchlist.
+- **Rating 1–5**: satu rating per user per film (upsert), agregat rata-rata + jumlah rating langsung tampil di katalog.
+- **Satu review per user per film**: rating 1-5 + komentar (maks 2000 karakter) dikirim bersamaan. Review kedua ditolak; user harus menghapus review sendiri dulu untuk membuat baru. Tidak ada balasan/diskusi; admin dapat menghapus review siapa pun (tercatat di audit log).
+- **Watchlist pribadi**: buat, ubah, hapus, tambah/keluarkan film. User lain mendapat **403** saat mencoba mengakses/mengubah watchlist yang bukan miliknya (IDOR). API internal tetap memakai path `/api/playlists`.
+- **Kontrol**: seluruh endpoint user memakai `requireAuth`, validasi Zod, parameterized query, dan CSRF.
+
 ## Modul Admin
 
 - **Katalog**: tambah, ubah, hapus, dan cari film/serial. Field: jenis, judul, sinopsis, genre (dipisah koma), tahun rilis, durasi, sutradara, pemeran, poster, dan backdrop.
 - **Sumber konten**: semua data berasal dari database. `seed:films` memasukkan 8 contoh awal; setelah itu sepenuhnya dikelola admin. Semua poster/backdrop contoh memakai URL TMDB (tidak ada file gambar lokal).
 - **Rating mulai 0**: tidak ada rating awal. Katalog menampilkan `0.0 (0 rating)` sampai user memberi rating 1–5.
-- **Hanya katalog**: tidak ada streaming/trailer/tombol menonton; detail hanya metadata, rating, dan (nanti) playlist/komentar.
+- **Hanya katalog**: tidak ada streaming/trailer/tombol menonton; detail berisi metadata, rating, review, dan aksi watchlist.
 - **Hero otomatis**: tiga film terbaru dipakai sebagai hero carousel, bukan data statis.
 - **Validasi gambar**: `https://` host publik (katalog saat ini memakai TMDB); path lokal `/images/...` masih didukung untuk aset sendiri. IP literal/privat, `localhost`, `.local`, dan `.internal` ditolak (mitigasi SSRF). URL dinormalisasi; karakter kutip/backslash/whitespace ditolak agar tidak bisa merusak CSS. Gambar memakai `referrerPolicy="no-referrer"`; jika gagal dimuat, fallback berupa gambar SVG data-URI (tanpa file lokal).
 - **Manajemen pengguna**: daftar akun, aktivasi/nonaktivasi akun USER. Menonaktifkan akun langsung menghapus sesinya; admin tidak dapat menonaktifkan akun sendiri atau akun ADMIN lain.
 - **Audit log**: setiap login/logout dan aksi admin dicatat ke `audit_logs` tanpa password/token. Data tidak dihapus otomatis; UI menyediakan filter aksi/aktor/tanggal, pilihan ukuran halaman, dan pagination (10/25/50/100 per halaman).
-- **Statistik**: jumlah film, user, komentar, dan audit log pada dashboard.
+- **Statistik**: jumlah film, user, review, dan audit log pada dashboard.
 
 Seluruh endpoint `/api/admin/*` memakai `requireAuth` + `requireAdmin` (deny by default) dan validasi Zod. Query database memakai parameter binding; kolom sorting dan update memakai allowlist.
 
@@ -230,13 +241,13 @@ Supabase dipakai **hanya sebagai PostgreSQL**. Supabase Auth, Data API, dan `ser
 
 - `users` — `username` unik, `password_hash` (bcrypt cost 12), `role` (`USER`/`ADMIN`), `is_active`.
 - `films` — `kind` (`FILM`/`SERIES`), judul, sinopsis, genre, tahun rilis, durasi, sutradara, `cast_members`, `poster_url`, `backdrop_url`.
-- `playlists` + `playlist_items` — playlist pribadi milik user.
+- `playlists` + `playlist_items` — data watchlist pribadi milik user (nama tabel/API internal tetap `playlist`).
 - `ratings` — skor 1–5, unik per user+film.
 - `comments` — komentar user per film.
 - `audit_logs` — jejak login, logout, dan aksi admin (append-only).
 - `session` — penyimpanan sesi server (connect-pg-simple).
 
-Tabel iterasi awal (`profiles`, `series`, `genres`, `series_genres`, `watchlist`, `audit_log`) masih ada sementara dan tidak dipakai kode aktif; akan dihapus setelah fitur katalog/playlist selesai dimigrasikan.
+Tabel iterasi awal (`profiles`, `series`, `genres`, `series_genres`, `watchlist`, `audit_log`) masih ada sementara dan tidak dipakai kode aktif; akan dihapus setelah fitur katalog/watchlist selesai dimigrasikan.
 
 ## Autentikasi
 
@@ -263,6 +274,21 @@ Endpoint:
 | GET | `/api/admin/stats` | Statistik dashboard (ADMIN) |
 | GET | `/api/admin/users` | Daftar pengguna (ADMIN) |
 | PATCH | `/api/admin/users/:id/status` | Aktif/nonaktif akun USER (ADMIN) |
+| GET | `/api/films/:id/comments` | Review publik per film (`limit`, `offset`) |
+| GET | `/api/films/:id/review` | Review milik user saat ini |
+| PUT | `/api/films/:id/review` | Kirim review (rating + komentar sekaligus, satu per user) |
+| DELETE | `/api/comments/:id` | Hapus review sendiri / moderasi admin |
+| PUT | `/api/ratings/:filmId` | Beri/ubah rating 1–5 (login) |
+| DELETE | `/api/ratings/:filmId` | Hapus rating sendiri |
+| GET | `/api/ratings/mine/:filmId` | Rating user untuk film |
+| GET | `/api/playlists` | Watchlist milik user |
+| POST | `/api/playlists` | Buat watchlist |
+| GET | `/api/playlists/:id` | Detail watchlist (pemilik) |
+| PATCH | `/api/playlists/:id` | Ubah watchlist (pemilik) |
+| DELETE | `/api/playlists/:id` | Hapus watchlist (pemilik) |
+| POST | `/api/playlists/:id/items` | Tambah film ke watchlist |
+| DELETE | `/api/playlists/:id/items/:filmId` | Keluarkan film dari watchlist |
+| GET | `/api/me/stats` | Jumlah watchlist, rating, review user |
 | GET | `/api/admin/audit-logs` | Audit log (ADMIN): `limit` (maks 100), `offset`, `action`, `actor`, `from`, `to`; response berisi `items`, `total`, `actions` |
 | POST | `/api/admin/films` | Tambah film (ADMIN) |
 | PATCH | `/api/admin/films/:id` | Ubah film (ADMIN) |
@@ -274,11 +300,13 @@ Endpoint:
 cd backend
 npm run check:db
 npm run check:admin
+npm run check:user
 ```
 
 Hasil pengujian manual terakhir:
 
 - `check:admin`: **25/25 PASS** — RBAC admin/user, CRUD film + cast/backdrop, rating awal 0, validasi poster privat/HTTP/kutip, aktivasi/nonaktivasi user, pencabutan sesi, pagination/filter audit log.
+- `check:user`: **28/28 PASS** ? login user, rating upsert + hapus, watchlist CRUD + item, IDOR watchlist (403), satu review per user, review ulang setelah dihapus, moderasi admin, statistik user, audit moderasi.
 
 - Registrasi tanpa CSRF → **403**; token salah → **403**.
 - CSRF token dirotasi setelah login.

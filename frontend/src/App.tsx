@@ -10,6 +10,8 @@ import { AdminUsersPage } from './pages/AdminUsersPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { PlaylistDetailPage } from './pages/PlaylistDetailPage';
+import { PlaylistsPage } from './pages/PlaylistsPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { UserDashboardPage } from './pages/UserDashboardPage';
 
@@ -86,6 +88,9 @@ export default function App() {
       <Route element={<RequireUser />}>
         <Route element={<UserLayout />}>
           <Route path="dashboard" element={<UserDashboardPage />} />
+          <Route path="watchlist" element={<PlaylistsPage />} />
+          <Route path="watchlist/:id" element={<PlaylistDetailPage />} />
+          <Route path="playlists" element={<Navigate to="/watchlist" replace />} />
         </Route>
       </Route>
 
