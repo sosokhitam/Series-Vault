@@ -60,6 +60,9 @@ export type PlaylistSummary = {
   name: string;
   description: string | null;
   item_count: number;
+  film_count?: number;
+  series_count?: number;
+  preview_posters?: string[];
   created_at: string;
   updated_at: string;
 };
@@ -77,4 +80,29 @@ export type UserStats = {
   playlists: number;
   ratings: number;
   comments: number;
+  saved_films?: number;
+  total_duration_minutes?: number;
+  average_score?: number;
+};
+
+export type UserReviewActivity = {
+  film_id: string;
+  film_title: string;
+  film_kind: 'FILM' | 'SERIES';
+  poster_url: string | null;
+  release_year: number | null;
+  score: number | null;
+  comment_body: string | null;
+  activity_at: string;
+};
+
+export type GenreStat = {
+  name: string;
+  count: number;
+  percent: number;
+};
+
+export type UserActivity = {
+  recent_reviews: UserReviewActivity[];
+  top_genres: GenreStat[];
 };
