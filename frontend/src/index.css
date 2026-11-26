@@ -5897,3 +5897,728 @@ html[data-theme='light'] .cin-picker-added {
     justify-content: flex-end;
   }
 }
+
+
+/* =======================================================
+   CINEMATIC ACTION AUTH PAGES (LOGIN & REGISTER)
+   ======================================================= */
+
+.public-main-content--full {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-cinema {
+  position: relative;
+  flex: 1;
+  min-height: calc(100vh - 66px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem 2rem;
+  overflow: hidden;
+  background: #090b10;
+}
+
+.auth-cinema-bg {
+  position: absolute;
+  inset: 0;
+  background-image: url('/auth-action-bg.jpg');
+  background-size: cover;
+  background-position: center 35%;
+  background-repeat: no-repeat;
+  transform: scale(1.03);
+  filter: saturate(1.08) contrast(1.04);
+  z-index: 0;
+}
+
+.auth-cinema-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(105deg, rgba(8, 10, 16, 0.88) 0%, rgba(10, 13, 22, 0.62) 48%, rgba(8, 10, 16, 0.84) 100%),
+    linear-gradient(to top, rgba(8, 10, 16, 0.92) 0%, transparent 45%, rgba(8, 10, 16, 0.55) 100%);
+}
+
+.auth-cinema-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 45% 55% at 22% 45%, rgba(255, 107, 43, 0.16) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 50% at 80% 60%, rgba(249, 90, 28, 0.12) 0%, transparent 72%);
+}
+
+.auth-cinema-container {
+  position: relative;
+  z-index: 2;
+  width: min(1120px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 440px);
+  gap: 3rem;
+  align-items: center;
+}
+
+/* ── Left Cinematic Showcase ── */
+.auth-showcase {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+  color: #f8fafc;
+}
+
+.auth-showcase-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  padding: 0.42rem 0.9rem;
+  border-radius: 9999px;
+  background: rgba(15, 19, 30, 0.72);
+  border: 1px solid rgba(255, 107, 43, 0.35);
+  backdrop-filter: blur(10px);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #ffd4bd;
+}
+
+.auth-showcase-title {
+  margin: 0;
+  font-size: clamp(1.95rem, 3.2vw, 2.85rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  text-shadow: 0 6px 28px rgba(0, 0, 0, 0.55);
+}
+
+.auth-showcase-accent {
+  background: linear-gradient(135deg, #ff8a3d 0%, #ff571a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.auth-showcase-desc {
+  margin: 0;
+  max-width: 500px;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: #cbd5e1;
+}
+
+.auth-highlights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  max-width: 520px;
+}
+
+.auth-highlight-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 14px;
+  background: rgba(15, 19, 30, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+}
+
+.auth-highlight-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: rgba(255, 107, 43, 0.18);
+  color: #ff8a4c;
+}
+
+.auth-highlight-item strong {
+  display: block;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.25;
+}
+
+.auth-highlight-item span {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.74rem;
+  color: #94a3b8;
+  line-height: 1.35;
+}
+
+/* Mini Featured Poster Strip */
+.auth-poster-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+}
+
+.auth-poster-strip-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #94a3b8;
+}
+
+.auth-poster-strip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.auth-mini-poster {
+  width: 66px;
+  height: 96px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+  background: #141722;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.auth-mini-poster:hover {
+  transform: translateY(-4px) scale(1.04);
+  border-color: rgba(255, 107, 43, 0.7);
+}
+
+.auth-mini-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ── Right Glassmorphic Auth Card ── */
+.auth-card-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.auth-card--cinema {
+  width: 100%;
+  max-width: 440px;
+  padding: 2.15rem;
+  border-radius: 22px;
+  background: rgba(15, 19, 30, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow:
+    0 28px 64px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.auth-card--cinema h1 {
+  margin: 0.4rem 0 0.45rem;
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.auth-card--cinema .auth-subtitle {
+  margin-bottom: 1.45rem;
+  font-size: 0.86rem;
+  color: #94a3b8;
+}
+
+.auth-card--cinema .field input {
+  background: rgba(9, 12, 20, 0.75);
+  border-color: rgba(255, 255, 255, 0.12);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.auth-card--cinema .field input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(255, 107, 43, 0.2);
+}
+
+.auth-submit-btn {
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.8rem 1.25rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgba(249, 90, 28, 0.35);
+}
+
+/* Live Password Checklist */
+.auth-pw-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  display: grid;
+  gap: 0.32rem;
+}
+
+.auth-pw-checklist li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.78rem;
+  color: #94a3b8;
+  transition: color 0.15s ease;
+}
+
+.auth-pw-checklist li.valid {
+  color: #4ade80;
+}
+
+.auth-pw-checklist li.invalid {
+  color: #f87171;
+}
+
+.auth-pw-dot {
+  width: 14px;
+  text-align: center;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+/* ── Light Mode Override for Cinema Auth Card ── */
+/* Keep the dramatic cinematic backdrop dark & moody so the action scene pops,
+   while giving the auth card a crisp frosted white surface in Light Mode! */
+html[data-theme='light'] .auth-card--cinema {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(255, 255, 255, 0.7);
+  box-shadow:
+    0 28px 64px rgba(10, 15, 30, 0.45),
+    0 0 0 1px rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme='light'] .auth-card--cinema h1 {
+  color: #0f172a;
+}
+
+html[data-theme='light'] .auth-card--cinema .auth-subtitle {
+  color: #64748b;
+}
+
+html[data-theme='light'] .auth-card--cinema .field {
+  color: #334155;
+}
+
+html[data-theme='light'] .auth-card--cinema .field input {
+  background: #f8fafc;
+  border-color: #dbe3ee;
+  color: #0f172a;
+}
+
+html[data-theme='light'] .auth-card--cinema .field input:focus {
+  background: #ffffff;
+  border-color: var(--accent);
+}
+
+html[data-theme='light'] .auth-pw-checklist {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+html[data-theme='light'] .auth-pw-checklist li {
+  color: #64748b;
+}
+
+html[data-theme='light'] .auth-pw-checklist li.valid {
+  color: #15803d;
+}
+
+html[data-theme='light'] .auth-pw-checklist li.invalid {
+  color: #dc2626;
+}
+
+/* ── Responsive Auth Cinema ── */
+@media (max-width: 960px) {
+  .auth-cinema {
+    padding: 2rem 1.25rem;
+  }
+
+  .auth-cinema-container {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    max-width: 520px;
+  }
+
+  .auth-showcase {
+    text-align: center;
+    align-items: center;
+  }
+
+  .auth-showcase-desc {
+    max-width: 460px;
+  }
+
+  .auth-highlights,
+  .auth-poster-strip {
+    display: none;
+  }
+}
+
+@media (max-width: 540px) {
+  .auth-cinema {
+    padding: 1.5rem 1rem 2.25rem;
+    align-items: flex-start;
+  }
+
+  .auth-showcase-title {
+    font-size: 1.55rem;
+  }
+
+  .auth-showcase-desc {
+    font-size: 0.85rem;
+  }
+
+  .auth-card--cinema {
+    padding: 1.5rem 1.25rem;
+    border-radius: 18px;
+  }
+}
+
+
+/* =======================================================
+   MOBILE & TABLET RESPONSIVE POLISH (TOPBAR & HOME)
+   ======================================================= */
+
+html,
+body,
+#root,
+.app-shell {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.topbar-mobile-controls {
+  display: none;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.topbar-mobile-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.topbar-mobile-icon-btn:hover,
+.topbar-mobile-icon-btn.active {
+  border-color: rgba(255, 107, 43, 0.45);
+  background: rgba(255, 107, 43, 0.12);
+  color: var(--accent);
+}
+
+.topbar-mobile-search,
+.topbar-mobile-backdrop {
+  display: none;
+}
+
+@keyframes mobileDrawerSlideIn {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* Light mode overrides for mobile navbar controls */
+html[data-theme='light'] .topbar-mobile-icon-btn {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  color: #334155;
+}
+
+html[data-theme='light'] .topbar-mobile-icon-btn:hover,
+html[data-theme='light'] .topbar-mobile-icon-btn.active {
+  background: rgba(234, 88, 12, 0.1);
+  border-color: rgba(234, 88, 12, 0.35);
+  color: #ea580c;
+}
+
+html[data-theme='light'] .topbar-mobile-drawer {
+  background: #ffffff;
+  border-left-color: #e2e8f0;
+  box-shadow: -16px 0 40px rgba(15, 23, 42, 0.16);
+}
+
+html[data-theme='light'] .topbar-mobile-drawer-head {
+  border-bottom-color: #e2e8f0;
+}
+
+html[data-theme='light'] .topbar-mobile-drawer-head .brand-name {
+  color: #0f172a;
+}
+
+html[data-theme='light'] .topbar-mobile-link {
+  color: #334155;
+  background: transparent;
+}
+
+html[data-theme='light'] .topbar-mobile-link:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+html[data-theme='light'] .topbar-mobile-auth {
+  border-top-color: #e2e8f0;
+}
+
+html[data-theme='light'] .topbar-mobile-auth .button-pill-ghost {
+  background: #f8fafc;
+  border-color: #dbe3ee;
+  color: #0f172a;
+}
+
+/* ── Tablet (769px – 1080px, e.g. iPad Air 820px) ── */
+@media (max-width: 1080px) and (min-width: 769px) {
+  .topbar {
+    flex-wrap: wrap;
+    padding: 0.7rem 1.25rem;
+    gap: 0.65rem 1rem;
+  }
+
+  .topbar-left {
+    width: 100%;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .topbar-nav {
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+  }
+
+  .topbar-right {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .search-pill-container,
+  .search-pill-container:focus-within {
+    flex: 1;
+    width: auto;
+    max-width: 420px;
+  }
+
+  .public-main-content {
+    padding: 1.25rem 1.25rem 3rem;
+  }
+}
+
+/* ── Mobile (<= 768px, e.g. iPhone X / 14 / 15) ── */
+@media (max-width: 768px) {
+  .topbar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0.65rem 1rem;
+    gap: 0;
+  }
+
+  .topbar-left {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .brand {
+    font-size: 1.08rem;
+  }
+
+  .brand-logo-svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .topbar-nav,
+  .topbar-right {
+    display: none !important;
+  }
+
+  .topbar-mobile-controls {
+    display: flex;
+  }
+
+  .topbar-mobile-search {
+    display: block;
+    padding-top: 0.65rem;
+  }
+
+  .search-pill-container--mobile,
+  .search-pill-container--mobile:focus-within {
+    width: 100%;
+    max-width: none;
+    padding: 0.48rem 0.95rem;
+  }
+
+  .topbar-mobile-backdrop {
+    display: flex;
+    justify-content: flex-end;
+    position: fixed;
+    inset: 0;
+    z-index: 150;
+    background: rgba(6, 8, 14, 0.62);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .topbar-mobile-drawer {
+    display: flex;
+    flex-direction: column;
+    width: min(275px, 80vw);
+    height: 100dvh;
+    background: #10131c;
+    border-left: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: -16px 0 44px rgba(0, 0, 0, 0.55);
+    animation: mobileDrawerSlideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    overflow-y: auto;
+  }
+
+  .topbar-mobile-drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.9rem 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .topbar-mobile-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1rem 0.85rem;
+    flex: 1;
+  }
+
+  .topbar-mobile-nav-label {
+    padding: 0 0.7rem 0.25rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #64748b;
+  }
+
+  .topbar-mobile-link {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.75rem;
+    padding: 0.72rem 0.9rem;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #cbd5e1;
+    background: transparent;
+    transition: all 0.15s ease;
+  }
+
+  .topbar-mobile-link:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+  }
+
+  .topbar-mobile-link.active {
+    background: var(--accent-gradient);
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(249, 90, 28, 0.32);
+  }
+
+  .topbar-mobile-auth {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 1rem 0.95rem 1.25rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    margin-top: auto;
+  }
+
+  .topbar-mobile-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 0.68rem 1rem;
+    font-size: 0.88rem;
+  }
+
+  /* Hero section polish on mobile */
+  .hero-section {
+    min-height: 310px;
+    border-radius: 16px;
+    background-position: center;
+  }
+
+  .hero-inner {
+    min-height: 310px;
+    padding: 1.5rem 1.25rem 1.35rem;
+    gap: 1rem;
+  }
+
+  .hero-eyebrow {
+    margin-bottom: 0.55rem;
+  }
+
+  .hero-eyebrow-text {
+    font-size: 0.68rem;
+  }
+
+  .hero-title {
+    font-size: clamp(1.5rem, 6.5vw, 1.95rem);
+    margin-bottom: 0.65rem;
+  }
+
+  .hero-synopsis {
+    font-size: 0.84rem;
+    line-height: 1.55;
+    margin-bottom: 1.15rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .hero-actions {
+    gap: 0.55rem;
+    flex-wrap: wrap;
+  }
+
+  .hero-actions .button-pill,
+  .hero-actions .hero-btn-primary,
+  .hero-actions .hero-btn-secondary {
+    padding: 0.55rem 1.05rem;
+    font-size: 0.82rem;
+  }
+
+  .home-container {
+    gap: 1.65rem;
+  }
+
+  .section-title {
+    font-size: 1.05rem;
+  }
+}
