@@ -1,18 +1,87 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../lib/api';
+import { FALLBACK_POSTER } from '../lib/media';
+import { CloseIcon, SearchIcon } from '../components/Icons';
 import type { PlaylistSummary } from '../types';
+
+type SortOption = 'updated' | 'items' | 'name';
+
+const QUICK_TEMPLATES = [
+  { name: 'Tonton Akhir Pekan', description: 'Daftar film & serial santai untuk maraton akhir pekan.' },
+  { name: 'Favorit Sepanjang Masa', description: 'Koleksi tontonan terbaik yang layak ditonton ulang.' },
+  { name: 'Serial On-Going', description: 'Serial yang sedang diikuti saat ini.' },
+  { name: 'Sci-Fi & Thriller', description: 'Tontonan penuh misteri, aksi, dan fiksi ilmiah.' }
+];
+
+function formatUpdatedDate(value: string) {
+  return new Date(value).toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric'
+  });
+}
+
+function PlaylistCoverMosaic({ posters, name }: { posters: string[]; name: string }) {
+  const valid = posters.filter(Boolean).slice(0, 4);
+
+  if (valid.length === 0) {
+    return (
+      <div className="cin-wl-mosaic cin-wl-mosaic--empty" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" width="32" height="32">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z"
+          />
+        </svg>
+      </div>
+    );
+  }
+
+  const layoutClass =
+    valid.length === 1
+      ? 'cin-wl-mosaic--one'
+      : valid.length === 2
+        ? 'cin-wl-mosaic--two'
+        : valid.length === 3
+          ? 'cin-wl-mosaic--three'
+          : 'cin-wl-mosaic--four';
+
+  return (
+    <div className={`cin-wl-mosaic ${layoutClass}`}>
+      {valid.map((src, idx) => (
+        <img
+          key={`${src}-${idx}`}
+          src={src}
+          alt={`${name} cover ${idx + 1}`}
+          referrerPolicy="no-referrer"
+          onError={(e) => {
+            e.currentTarget.src = FALLBACK_POSTER;
+          }}
+        />
+      ))}
+    </div>
+  );
+}
 
 export function PlaylistsPage() {
   const [playlists, setPlaylists] = useState<PlaylistSummary[]>([]);
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  // Filter & Sort
+  const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState<SortOption>('updated');
+
+  // Create / Edit Modal
+  const [modalMode, setModalMode] = useState<'create' | 'edit' | null>(null);
+  const [editingPlaylist, setEditingPlaylist] = useState<PlaylistSummary | null>(null);
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [busy, setBusy] = useState(false);
 
   async function loadPlaylists() {
     setLoading(true);
@@ -32,152 +101,411 @@ export function PlaylistsPage() {
     void loadPlaylists();
   }, []);
 
-  async function handleCreate(event: FormEvent<HTMLFormElement>) {
+  function openCreateModal(preset?: { name: string; description: string }) {
+    setEditingPlaylist(null);
+    setName(preset?.name ?? '');
+    setDescription(preset?.description ?? '');
+    setError(null);
+    setModalMode('create');
+  }
+
+  function openEditModal(playlist: PlaylistSummary) {
+    setEditingPlaylist(playlist);
+    setName(playlist.name);
+    setDescription(playlist.description ?? '');
+    setError(null);
+    setModalMode('edit');
+  }
+
+  function closeModal() {
+    if (busy) return;
+    setModalMode(null);
+    setEditingPlaylist(null);
+    setName('');
+    setDescription('');
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setError(null);
     setNotice(null);
 
     try {
-      await apiFetch('/playlists', {
-        method: 'POST',
-        body: JSON.stringify({ name, description })
-      });
+      if (modalMode === 'edit' && editingPlaylist) {
+        await apiFetch(`/playlists/${editingPlaylist.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ name, description })
+        });
+        setNotice(`Watchlist "${name}" diperbarui.`);
+      } else {
+        await apiFetch('/playlists', {
+          method: 'POST',
+          body: JSON.stringify({ name, description })
+        });
+        setNotice(`Watchlist "${name}" berhasil dibuat.`);
+      }
+      setModalMode(null);
+      setEditingPlaylist(null);
       setName('');
       setDescription('');
-      setShowForm(false);
-      setNotice('Watchlist dibuat.');
       await loadPlaylists();
     } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : 'Gagal membuat watchlist');
+      setError(reason instanceof Error ? reason.message : 'Gagal menyimpan watchlist');
     } finally {
       setBusy(false);
     }
   }
 
   async function handleDelete(playlist: PlaylistSummary) {
-    if (!window.confirm(`Hapus watchlist "${playlist.name}"?`)) return;
+    if (!window.confirm(`Hapus watchlist "${playlist.name}"? Semua daftar di dalamnya akan ikut terhapus.`)) {
+      return;
+    }
     setError(null);
     setNotice(null);
 
     try {
       await apiFetch(`/playlists/${playlist.id}`, { method: 'DELETE' });
-      setNotice('Watchlist dihapus.');
+      setNotice(`Watchlist "${playlist.name}" dihapus.`);
       await loadPlaylists();
     } catch (reason: unknown) {
       setError(reason instanceof Error ? reason.message : 'Gagal menghapus watchlist');
     }
   }
 
-  function closeForm() {
-    setShowForm(false);
-    setName('');
-    setDescription('');
-  }
+  const filteredPlaylists = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = q
+      ? playlists.filter(
+          (pl) =>
+            pl.name.toLowerCase().includes(q) ||
+            (pl.description ?? '').toLowerCase().includes(q)
+        )
+      : [...playlists];
+
+    if (sortBy === 'items') {
+      list.sort((a, b) => b.item_count - a.item_count || a.name.localeCompare(b.name));
+    } else if (sortBy === 'name') {
+      list.sort((a, b) => a.name.localeCompare(b.name));
+    } else {
+      list.sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime());
+    }
+
+    return list;
+  }, [playlists, search, sortBy]);
+
+  const totalSavedItems = useMemo(
+    () => playlists.reduce((acc, pl) => acc + pl.item_count, 0),
+    [playlists]
+  );
 
   return (
-    <div className="dashboard">
-      <header className="page-header">
-        <div>
-          <span className="eyebrow">Dashboard User</span>
-          <h1 className="page-title">Watchlist Saya</h1>
-          <p className="page-subtitle">
-            Kumpulan film dan serial pribadi. Hanya Anda yang dapat melihat dan mengubahnya.
+    <div className="cin-dashboard">
+      {/* ── Page Header ── */}
+      <header className="cin-page-header">
+        <div className="cin-page-header-text">
+          <span className="cin-hero-eyebrow">Koleksi Pribadi</span>
+          <h1 className="cin-page-title">Watchlist Saya</h1>
+          <p className="cin-page-subtitle">
+            Kumpulan film dan serial pribadimu. Hanya kamu yang dapat melihat dan mengaturnya.
           </p>
         </div>
-        <button
-          type="button"
-          className="button button-primary"
-          onClick={() => setShowForm((current) => !current)}
-        >
-          {showForm ? 'Tutup form' : 'Buat Watchlist'}
-        </button>
+        <div className="cin-page-header-actions">
+          <button
+            type="button"
+            className="cin-btn cin-btn--primary"
+            onClick={() => openCreateModal()}
+          >
+            <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16" aria-hidden="true">
+              <path
+                fillRule="evenodd"
+                d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
+                clipRule="evenodd"
+              />
+            </svg>
+            <span>Buat Watchlist</span>
+          </button>
+        </div>
       </header>
 
-      {notice ? <p className="alert alert-success">{notice}</p> : null}
-      {error ? <p className="alert alert-error">{error}</p> : null}
+      {notice ? (
+        <div className="cin-toast-banner">
+          <span>{notice}</span>
+          <button type="button" className="cin-toast-close" onClick={() => setNotice(null)} aria-label="Tutup">
+            <CloseIcon width={14} height={14} />
+          </button>
+        </div>
+      ) : null}
+      {error && !modalMode ? <p className="alert alert-error">{error}</p> : null}
 
-      {showForm ? (
-        <section className="panel">
-          <h2 className="panel-title">Buat watchlist baru</h2>
-          <form className="admin-form" onSubmit={handleCreate}>
-            <div className="form-grid">
-              <label className="field">
-                <span>Nama watchlist</span>
-                <input
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  maxLength={100}
-                  required
-                />
-              </label>
-              <label className="field">
-                <span>Deskripsi (opsional)</span>
-                <input
-                  value={description}
-                  onChange={(event) => setDescription(event.target.value)}
-                  maxLength={500}
-                />
-              </label>
-            </div>
-            <div className="form-actions">
-              <button type="submit" className="button button-primary button-sm" disabled={busy}>
-                {busy ? 'Menyimpan...' : 'Simpan watchlist'}
-              </button>
+      {/* ── Toolbar (when playlists exist) ── */}
+      {!loading && playlists.length > 0 ? (
+        <div className="cin-toolbar">
+          <div className="cin-search-box">
+            <SearchIcon width={15} height={15} className="cin-search-icon" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari nama atau deskripsi watchlist..."
+              aria-label="Cari watchlist"
+            />
+            {search ? (
               <button
                 type="button"
-                className="button button-ghost button-sm"
-                onClick={closeForm}
-                disabled={busy}
+                className="cin-search-clear"
+                onClick={() => setSearch('')}
+                aria-label="Hapus pencarian"
               >
-                Batal
+                <CloseIcon width={13} height={13} />
               </button>
-            </div>
-          </form>
-        </section>
+            ) : null}
+          </div>
+
+          <div className="cin-toolbar-right">
+            <span className="cin-toolbar-meta">
+              {playlists.length} koleksi · {totalSavedItems} judul
+            </span>
+            <select
+              className="cin-select"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortOption)}
+              aria-label="Urutkan watchlist"
+            >
+              <option value="updated">Terbaru Diperbarui</option>
+              <option value="items">Terbanyak Judul</option>
+              <option value="name">Nama A–Z</option>
+            </select>
+          </div>
+        </div>
       ) : null}
 
+      {/* ── Content ── */}
       {loading ? (
-        <p className="muted">Memuat watchlist...</p>
-      ) : playlists.length === 0 ? (
-        <section className="panel empty-state">
-          <h2>Belum ada watchlist</h2>
-          <p className="muted">Buat watchlist pertama, lalu tambahkan film dari halaman detail.</p>
-          {!showForm ? (
-            <button
-              type="button"
-              className="button button-primary"
-              onClick={() => setShowForm(true)}
-            >
-              Buat Watchlist
-            </button>
-          ) : null}
-        </section>
-      ) : (
-        <div className="playlist-grid">
-          {playlists.map((playlist) => (
-            <article key={playlist.id} className="playlist-card panel">
-              <div>
-                <h3>{playlist.name}</h3>
-                <p className="muted">{playlist.description ?? 'Tanpa deskripsi'}</p>
-              </div>
-              <span className="chip">{playlist.item_count} film</span>
-              <div className="playlist-card-actions">
-                <Link to={`/watchlist/${playlist.id}`} className="button button-primary button-sm">
-                  Buka
-                </Link>
-                <button
-                  type="button"
-                  className="text-button danger"
-                  onClick={() => void handleDelete(playlist)}
-                >
-                  Hapus
-                </button>
-              </div>
-            </article>
+        <div className="cin-wl-grid">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="cin-wl-card cin-poster-skeleton" style={{ minHeight: '280px' }} />
           ))}
         </div>
+      ) : playlists.length === 0 ? (
+        <section className="cin-wl-empty-panel">
+          <div className="cin-empty-icon-wrap cin-empty-icon-wrap--lg">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" width="34" height="34" aria-hidden="true">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z"
+              />
+            </svg>
+          </div>
+          <h2>Belum ada watchlist</h2>
+          <p>
+            Buat watchlist pertamamu untuk mengelompokkan film dan serial yang ingin ditonton,
+            atau pilih salah satu ide cepat di bawah ini.
+          </p>
+
+          <button
+            type="button"
+            className="cin-btn cin-btn--primary"
+            onClick={() => openCreateModal()}
+          >
+            + Buat Watchlist Baru
+          </button>
+
+          <div className="cin-template-section">
+            <span className="cin-template-label">Atau mulai cepat dengan template:</span>
+            <div className="cin-template-chips">
+              {QUICK_TEMPLATES.map((tpl) => (
+                <button
+                  key={tpl.name}
+                  type="button"
+                  className="cin-template-chip"
+                  onClick={() => openCreateModal(tpl)}
+                >
+                  + {tpl.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : filteredPlaylists.length === 0 ? (
+        <div className="cin-watchlist-empty cin-watchlist-empty--rich">
+          <h3>Tidak ada watchlist yang cocok</h3>
+          <p>Coba kata kunci lain untuk menemukan watchlist-mu.</p>
+          <button type="button" className="cin-btn cin-btn--ghost cin-btn--sm" onClick={() => setSearch('')}>
+            Reset Pencarian
+          </button>
+        </div>
+      ) : (
+        <div className="cin-wl-grid">
+          {filteredPlaylists.map((playlist) => {
+            const filmCount = playlist.film_count ?? 0;
+            const seriesCount = playlist.series_count ?? 0;
+            const breakdown =
+              playlist.item_count === 0
+                ? 'Kosong'
+                : [
+                    filmCount > 0 ? `${filmCount} Film` : null,
+                    seriesCount > 0 ? `${seriesCount} Serial` : null
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || `${playlist.item_count} judul`;
+
+            return (
+              <article key={playlist.id} className="cin-wl-card">
+                <Link to={`/watchlist/${playlist.id}`} className="cin-wl-cover-link">
+                  <PlaylistCoverMosaic
+                    posters={playlist.preview_posters ?? []}
+                    name={playlist.name}
+                  />
+                  <div className="cin-wl-cover-overlay">
+                    <span className="cin-wl-count-badge">{playlist.item_count} judul</span>
+                    <span className="cin-wl-breakdown">{breakdown}</span>
+                  </div>
+                </Link>
+
+                <div className="cin-wl-body">
+                  <Link to={`/watchlist/${playlist.id}`} className="cin-wl-title-link">
+                    <h3 className="cin-wl-title">{playlist.name}</h3>
+                  </Link>
+                  <p className="cin-wl-desc">
+                    {playlist.description?.trim() ? playlist.description : 'Belum ada deskripsi untuk koleksi ini.'}
+                  </p>
+
+                  <div className="cin-wl-footer">
+                    <span className="cin-wl-date">Diperbarui {formatUpdatedDate(playlist.updated_at)}</span>
+                    <div className="cin-wl-actions">
+                      <Link to={`/watchlist/${playlist.id}`} className="cin-mini-btn cin-mini-btn--primary">
+                        Buka
+                      </Link>
+                      <button
+                        type="button"
+                        className="cin-icon-btn"
+                        onClick={() => openEditModal(playlist)}
+                        title="Edit info watchlist"
+                        aria-label={`Edit ${playlist.name}`}
+                      >
+                        <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15">
+                          <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        className="cin-icon-btn cin-icon-btn--danger"
+                        onClick={() => void handleDelete(playlist)}
+                        title="Hapus watchlist"
+                        aria-label={`Hapus ${playlist.name}`}
+                      >
+                        <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15">
+                          <path
+                            fillRule="evenodd"
+                            d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"
+                            clipRule="evenodd"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
       )}
+
+      {/* ── Create / Edit Watchlist Modal ── */}
+      {modalMode ? (
+        <div className="cin-modal-backdrop" onClick={closeModal}>
+          <div
+            className="cin-modal"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="wl-modal-title"
+          >
+            <div className="cin-modal-head">
+              <div>
+                <span className="cin-modal-eyebrow">
+                  {modalMode === 'edit' ? 'Perbarui Koleksi' : 'Koleksi Baru'}
+                </span>
+                <h2 id="wl-modal-title" className="cin-modal-title">
+                  {modalMode === 'edit' ? 'Edit Watchlist' : 'Buat Watchlist Baru'}
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="cin-modal-close"
+                onClick={closeModal}
+                disabled={busy}
+                aria-label="Tutup"
+              >
+                <CloseIcon />
+              </button>
+            </div>
+
+            {error ? <p className="alert alert-error">{error}</p> : null}
+
+            <form className="cin-modal-form" onSubmit={handleSubmit}>
+              <label className="cin-field">
+                <span>Nama Watchlist</span>
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Contoh: Tonton Akhir Pekan"
+                  maxLength={100}
+                  required
+                  autoFocus
+                />
+              </label>
+
+              <label className="cin-field">
+                <span>Deskripsi (opsional)</span>
+                <textarea
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Ceritakan tema atau suasana watchlist ini..."
+                  maxLength={500}
+                  rows={3}
+                />
+              </label>
+
+              {modalMode === 'create' ? (
+                <div className="cin-modal-templates">
+                  <span>Ide cepat:</span>
+                  <div className="cin-template-chips cin-template-chips--left">
+                    {QUICK_TEMPLATES.map((tpl) => (
+                      <button
+                        key={tpl.name}
+                        type="button"
+                        className="cin-template-chip cin-template-chip--sm"
+                        onClick={() => {
+                          setName(tpl.name);
+                          setDescription(tpl.description);
+                        }}
+                      >
+                        {tpl.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              <div className="cin-modal-actions">
+                <button type="button" className="cin-btn cin-btn--ghost" onClick={closeModal} disabled={busy}>
+                  Batal
+                </button>
+                <button type="submit" className="cin-btn cin-btn--primary" disabled={busy}>
+                  {busy
+                    ? 'Menyimpan...'
+                    : modalMode === 'edit'
+                      ? 'Simpan Perubahan'
+                      : 'Buat Watchlist'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
