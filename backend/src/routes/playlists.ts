@@ -18,7 +18,12 @@ type PlaylistRow = {
   updated_at: string;
 };
 
-type PlaylistSummary = PlaylistRow & { item_count: number };
+type PlaylistSummary = PlaylistRow & {
+  item_count: number;
+  film_count: number;
+  series_count: number;
+  preview_posters: string[];
+};
 
 type PlaylistFilm = {
   id: string;
@@ -57,9 +62,16 @@ playlistsRouter.get(
 
     const { rows } = await pool.query<PlaylistSummary>(
       `select p.id, p.user_id, p.name, p.description, p.created_at, p.updated_at,
-              count(pi.film_id)::int as item_count
+              count(pi.film_id)::int as item_count,
+              count(f.id) filter (where f.kind = 'FILM')::int as film_count,
+              count(f.id) filter (where f.kind = 'SERIES')::int as series_count,
+              coalesce(
+                (array_agg(f.poster_url order by pi.added_at desc) filter (where f.poster_url is not null))[1:4],
+                '{}'::text[]
+              ) as preview_posters
        from public.playlists p
        left join public.playlist_items pi on pi.playlist_id = p.id
+       left join public.films f on f.id = pi.film_id
        where p.user_id = $1
        group by p.id
        order by p.updated_at desc`,
