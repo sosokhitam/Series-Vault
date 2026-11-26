@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { apiFetch } from '../lib/api';
-import { FALLBACK_POSTER } from '../lib/media';
+import { FALLBACK_BACKDROP, FALLBACK_POSTER, cssUrl } from '../lib/media';
+import { CloseIcon, SearchIcon, StarIcon } from '../components/Icons';
 import type { Film } from '../types';
 
 type Playlist = {
@@ -13,62 +14,128 @@ type Playlist = {
   updated_at: string;
 };
 
+type KindFilter = 'ALL' | 'FILM' | 'SERIES';
+type SortOption = 'added' | 'rating' | 'year' | 'title';
+type ViewMode = 'grid' | 'list';
+
+function formatDurationTotal(minutes: number) {
+  if (minutes <= 0) return null;
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  if (hours === 0) return `${mins} mnt`;
+  return mins > 0 ? `${hours}j ${mins}m` : `${hours} jam`;
+}
+
 export function PlaylistDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+
   const [playlist, setPlaylist] = useState<Playlist | null>(null);
   const [items, setItems] = useState<Film[]>([]);
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!id) return;
+  // Filter / Sort / View
+  const [search, setSearch] = useState('');
+  const [kindFilter, setKindFilter] = useState<KindFilter>('ALL');
+  const [sortBy, setSortBy] = useState<SortOption>('added');
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
 
-    let active = true;
+  // Edit Modal
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editDesc, setEditDesc] = useState('');
+  const [editBusy, setEditBusy] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+
+  // Add Film Modal
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [catalog, setCatalog] = useState<Film[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [catalogSearch, setCatalogSearch] = useState('');
+  const [catalogKind, setCatalogKind] = useState<KindFilter>('ALL');
+  const [addingId, setAddingId] = useState<string | null>(null);
+
+  async function loadDetail() {
+    if (!id) return;
     setLoading(true);
     setError(null);
 
-    apiFetch<{ playlist: Playlist; items: Film[] }>(`/playlists/${id}`)
-      .then((data) => {
-        if (!active) return;
-        setPlaylist(data.playlist);
-        setItems(data.items);
-        setName(data.playlist.name);
-        setDescription(data.playlist.description ?? '');
-      })
-      .catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? reason.message : 'Gagal memuat watchlist');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    try {
+      const data = await apiFetch<{ playlist: Playlist; items: Film[] }>(`/playlists/${id}`);
+      setPlaylist(data.playlist);
+      setItems(data.items);
+      setEditName(data.playlist.name);
+      setEditDesc(data.playlist.description ?? '');
+    } catch (reason: unknown) {
+      setError(reason instanceof Error ? reason.message : 'Gagal memuat watchlist');
+    } finally {
+      setLoading(false);
+    }
+  }
 
-    return () => {
-      active = false;
-    };
+  useEffect(() => {
+    void loadDetail();
   }, [id]);
 
-  async function handleSave(event: FormEvent<HTMLFormElement>) {
+  async function openAddModal() {
+    setShowAddModal(true);
+    setCatalogSearch('');
+    setCatalogKind('ALL');
+
+    if (catalog.length === 0) {
+      setCatalogLoading(true);
+      try {
+        const data = await apiFetch<{ items: Film[] }>('/films?limit=50&sort=created_at&order=desc');
+        setCatalog(data.items);
+      } catch {
+        // Non-fatal
+      } finally {
+        setCatalogLoading(false);
+      }
+    }
+  }
+
+  async function handleSaveInfo(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!id) return;
-    setBusy(true);
-    setError(null);
+    setEditBusy(true);
+    setEditError(null);
 
     try {
       const data = await apiFetch<{ playlist: Playlist }>(`/playlists/${id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ name, description })
+        body: JSON.stringify({ name: editName, description: editDesc })
       });
       setPlaylist(data.playlist);
-      setNotice('Watchlist diperbarui.');
+      setShowEditModal(false);
+      setNotice('Info watchlist diperbarui.');
     } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : 'Gagal memperbarui watchlist');
+      setEditError(reason instanceof Error ? reason.message : 'Gagal memperbarui watchlist');
     } finally {
-      setBusy(false);
+      setEditBusy(false);
+    }
+  }
+
+  async function handleAddFilm(film: Film) {
+    if (!id) return;
+    setAddingId(film.id);
+    setError(null);
+
+    try {
+      const result = await apiFetch<{ added: boolean }>(`/playlists/${id}/items`, {
+        method: 'POST',
+        body: JSON.stringify({ film_id: film.id })
+      });
+      if (result.added) {
+        setItems((current) => [film, ...current.filter((item) => item.id !== film.id)]);
+        setNotice(`"${film.title}" ditambahkan ke watchlist.`);
+      }
+    } catch (reason: unknown) {
+      setError(reason instanceof Error ? reason.message : 'Gagal menambahkan film');
+    } finally {
+      setAddingId(null);
     }
   }
 
@@ -97,110 +164,382 @@ export function PlaylistDetailPage() {
     }
   }
 
+  const existingIds = useMemo(() => new Set(items.map((item) => item.id)), [items]);
+
+  const statsSummary = useMemo(() => {
+    const filmsCount = items.filter((i) => i.kind === 'FILM').length;
+    const seriesCount = items.filter((i) => i.kind === 'SERIES').length;
+    const totalMinutes = items.reduce((acc, i) => acc + (i.duration_minutes ?? 0), 0);
+    return { filmsCount, seriesCount, totalMinutes };
+  }, [items]);
+
+  const filteredItems = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    let list = items.filter((film) => {
+      if (kindFilter !== 'ALL' && film.kind !== kindFilter) return false;
+      if (!q) return true;
+      return (
+        film.title.toLowerCase().includes(q) ||
+        (film.genre ?? '').toLowerCase().includes(q)
+      );
+    });
+
+    if (sortBy === 'rating') {
+      list = [...list].sort((a, b) => b.average_rating - a.average_rating);
+    } else if (sortBy === 'year') {
+      list = [...list].sort((a, b) => (b.release_year ?? 0) - (a.release_year ?? 0));
+    } else if (sortBy === 'title') {
+      list = [...list].sort((a, b) => a.title.localeCompare(b.title));
+    }
+
+    return list;
+  }, [items, search, kindFilter, sortBy]);
+
+  const filteredCatalog = useMemo(() => {
+    const q = catalogSearch.trim().toLowerCase();
+    return catalog.filter((film) => {
+      if (catalogKind !== 'ALL' && film.kind !== catalogKind) return false;
+      if (!q) return true;
+      return (
+        film.title.toLowerCase().includes(q) ||
+        (film.genre ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [catalog, catalogSearch, catalogKind]);
+
   if (loading) {
-    return <p className="muted">Memuat watchlist...</p>;
+    return (
+      <div className="cin-dashboard">
+        <div className="cin-wld-hero cin-poster-skeleton" style={{ minHeight: '190px' }} />
+        <div className="cin-wld-grid">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="cin-wld-card cin-poster-skeleton" style={{ minHeight: '280px' }} />
+          ))}
+        </div>
+      </div>
+    );
   }
 
   if (!playlist) {
     return (
-      <section className="panel empty-state">
-        <h2>Watchlist tidak ditemukan</h2>
-        <p className="muted">{error ?? 'Data tidak tersedia.'}</p>
-        <Link to="/watchlist" className="button button-primary">
-          Kembali ke watchlist
-        </Link>
-      </section>
+      <div className="cin-dashboard">
+        <section className="cin-wl-empty-panel">
+          <h2>Watchlist tidak ditemukan</h2>
+          <p>{error ?? 'Data watchlist tidak tersedia atau sudah dihapus.'}</p>
+          <Link to="/watchlist" className="cin-btn cin-btn--primary">
+            Kembali ke Watchlist
+          </Link>
+        </section>
+      </div>
     );
   }
 
+  const heroImage = items[0]?.backdrop_url || items[0]?.poster_url || FALLBACK_BACKDROP;
+  const durationLabel = formatDurationTotal(statsSummary.totalMinutes);
+
   return (
-    <div className="dashboard">
-      <header className="page-header">
-        <div>
-          <span className="eyebrow">Watchlist</span>
-          <h1 className="page-title">{playlist.name}</h1>
-          <p className="page-subtitle">
-            {items.length} film | {playlist.description ?? 'Tanpa deskripsi'}
-          </p>
+    <div className="cin-dashboard">
+      {/* ── Cinematic Detail Hero ── */}
+      <section className="cin-wld-hero">
+        <div
+          className="cin-wld-hero-bg"
+          style={{ backgroundImage: cssUrl(heroImage) }}
+          aria-hidden="true"
+        />
+        <div className="cin-wld-hero-scrim" aria-hidden="true" />
+
+        <div className="cin-wld-hero-inner">
+          <Link to="/watchlist" className="cin-back-link">
+            <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15" aria-hidden="true">
+              <path
+                fillRule="evenodd"
+                d="M9.707 14.707a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 1.414L7.414 9H15a1 1 0 110 2H7.414l2.293 2.293a1 1 0 010 1.414z"
+                clipRule="evenodd"
+              />
+            </svg>
+            <span>Semua Watchlist</span>
+          </Link>
+
+          <div className="cin-wld-hero-row">
+            <div className="cin-wld-hero-info">
+              <h1 className="cin-wld-title">{playlist.name}</h1>
+              <p className="cin-wld-desc">
+                {playlist.description?.trim() ? playlist.description : 'Koleksi film dan serial pilihan pribadimu.'}
+              </p>
+
+              <div className="cin-wld-meta-pills">
+                <span className="cin-meta-pill cin-meta-pill--accent">{items.length} Judul</span>
+                {statsSummary.filmsCount > 0 ? (
+                  <span className="cin-meta-pill">{statsSummary.filmsCount} Film</span>
+                ) : null}
+                {statsSummary.seriesCount > 0 ? (
+                  <span className="cin-meta-pill">{statsSummary.seriesCount} Serial</span>
+                ) : null}
+                {durationLabel ? (
+                  <span className="cin-meta-pill">⏱ {durationLabel}</span>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="cin-wld-hero-actions">
+              <button
+                type="button"
+                className="cin-btn cin-btn--primary"
+                onClick={() => void openAddModal()}
+              >
+                <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16" aria-hidden="true">
+                  <path
+                    fillRule="evenodd"
+                    d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+                <span>Tambah Film</span>
+              </button>
+              <button
+                type="button"
+                className="cin-btn cin-btn--glass"
+                onClick={() => {
+                  setEditName(playlist.name);
+                  setEditDesc(playlist.description ?? '');
+                  setEditError(null);
+                  setShowEditModal(true);
+                }}
+              >
+                Edit Info
+              </button>
+              <button
+                type="button"
+                className="cin-btn cin-btn--danger-ghost"
+                onClick={() => void deletePlaylist()}
+              >
+                Hapus
+              </button>
+            </div>
+          </div>
         </div>
-        <Link to="/watchlist" className="button button-ghost">
-          Semua watchlist
-        </Link>
-      </header>
-
-      {notice ? <p className="alert alert-success">{notice}</p> : null}
-      {error ? <p className="alert alert-error">{error}</p> : null}
-
-      <section className="panel">
-        <h2 className="panel-title">Ubah watchlist</h2>
-        <form className="admin-form" onSubmit={handleSave}>
-          <div className="form-grid">
-            <label className="field">
-              <span>Nama</span>
-              <input
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                maxLength={100}
-                required
-              />
-            </label>
-            <label className="field">
-              <span>Deskripsi</span>
-              <input
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                maxLength={500}
-              />
-            </label>
-          </div>
-          <div className="form-actions">
-            <button type="submit" className="button button-primary button-sm" disabled={busy}>
-              {busy ? 'Menyimpan...' : 'Simpan perubahan'}
-            </button>
-            <button
-              type="button"
-              className="button button-ghost button-sm"
-              onClick={() => void deletePlaylist()}
-            >
-              Hapus watchlist
-            </button>
-          </div>
-        </form>
       </section>
 
+      {notice ? (
+        <div className="cin-toast-banner">
+          <span>{notice}</span>
+          <button type="button" className="cin-toast-close" onClick={() => setNotice(null)} aria-label="Tutup">
+            <CloseIcon width={14} height={14} />
+          </button>
+        </div>
+      ) : null}
+      {error ? <p className="alert alert-error">{error}</p> : null}
+
+      {/* ── Filter & View Toolbar ── */}
+      {items.length > 0 ? (
+        <div className="cin-toolbar">
+          <div className="cin-search-box">
+            <SearchIcon width={15} height={15} className="cin-search-icon" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari judul atau genre di watchlist ini..."
+              aria-label="Cari film di watchlist"
+            />
+            {search ? (
+              <button
+                type="button"
+                className="cin-search-clear"
+                onClick={() => setSearch('')}
+                aria-label="Hapus pencarian"
+              >
+                <CloseIcon width={13} height={13} />
+              </button>
+            ) : null}
+          </div>
+
+          <div className="cin-toolbar-right">
+            <div className="cin-segmented" role="group" aria-label="Filter tipe">
+              {(['ALL', 'FILM', 'SERIES'] as KindFilter[]).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={`cin-seg-btn ${kindFilter === k ? 'active' : ''}`}
+                  onClick={() => setKindFilter(k)}
+                >
+                  {k === 'ALL' ? 'Semua' : k === 'FILM' ? 'Film' : 'Serial'}
+                </button>
+              ))}
+            </div>
+
+            <select
+              className="cin-select"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortOption)}
+              aria-label="Urutkan film"
+            >
+              <option value="added">Terbaru Ditambahkan</option>
+              <option value="rating">Rating Tertinggi</option>
+              <option value="year">Tahun Terbaru</option>
+              <option value="title">Judul A–Z</option>
+            </select>
+
+            <div className="cin-segmented" role="group" aria-label="Mode tampilan">
+              <button
+                type="button"
+                className={`cin-seg-btn cin-seg-btn--icon ${viewMode === 'grid' ? 'active' : ''}`}
+                onClick={() => setViewMode('grid')}
+                title="Tampilan Grid"
+                aria-label="Tampilan Grid"
+              >
+                <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15">
+                  <path d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 5a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V5zM11 13a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className={`cin-seg-btn cin-seg-btn--icon ${viewMode === 'list' ? 'active' : ''}`}
+                onClick={() => setViewMode('list')}
+                title="Tampilan Daftar"
+                aria-label="Tampilan Daftar"
+              >
+                <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15">
+                  <path
+                    fillRule="evenodd"
+                    d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* ── Items Area ── */}
       {items.length === 0 ? (
-        <section className="panel empty-state">
+        <section className="cin-wl-empty-panel">
+          <div className="cin-empty-icon-wrap cin-empty-icon-wrap--lg">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" width="32" height="32" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+          </div>
           <h2>Watchlist masih kosong</h2>
-          <p className="muted">Tambahkan film dari halaman detail film.</p>
-          <Link to="/" className="button button-primary">
-            Jelajahi katalog
-          </Link>
+          <p>Tambahkan film atau serial langsung dari katalog sekarang juga.</p>
+          <div className="cin-empty-actions">
+            <button type="button" className="cin-btn cin-btn--primary" onClick={() => void openAddModal()}>
+              + Tambah Film Sekarang
+            </button>
+            <Link to="/" className="cin-btn cin-btn--ghost">
+              Jelajahi Katalog
+            </Link>
+          </div>
         </section>
-      ) : (
-        <div className="playlist-grid">
-          {items.map((film) => (
-            <article key={film.id} className="playlist-card panel">
-              <div className="playlist-poster-link">
+      ) : filteredItems.length === 0 ? (
+        <div className="cin-watchlist-empty cin-watchlist-empty--rich">
+          <h3>Tidak ada judul yang sesuai filter</h3>
+          <p>Coba ubah kata kunci pencarian atau filter tipe.</p>
+          <button
+            type="button"
+            className="cin-btn cin-btn--ghost cin-btn--sm"
+            onClick={() => {
+              setSearch('');
+              setKindFilter('ALL');
+            }}
+          >
+            Reset Filter
+          </button>
+        </div>
+      ) : viewMode === 'grid' ? (
+        <div className="cin-wld-grid">
+          {filteredItems.map((film) => (
+            <article key={film.id} className="cin-wld-card">
+              <div className="cin-wld-poster-wrap">
                 <img
                   src={film.poster_url || FALLBACK_POSTER}
                   alt={film.title}
-                  className="playlist-poster"
+                  className="cin-wld-poster"
                   referrerPolicy="no-referrer"
-                  onError={(event) => {
-                    event.currentTarget.src = FALLBACK_POSTER;
+                  onError={(e) => {
+                    e.currentTarget.src = FALLBACK_POSTER;
                   }}
                 />
+                <span className="cin-poster-badge-kind">
+                  {film.kind === 'SERIES' ? 'Serial' : 'Film'}
+                </span>
+                <span className="cin-poster-badge-rating">
+                  <StarIcon width={11} height={11} />
+                  {film.average_rating.toFixed(1)}
+                </span>
               </div>
-              <div>
-                <h3>{film.title}</h3>
-                <p className="muted">
-                  {film.release_year ?? '-'} · {film.average_rating.toFixed(1)}/5
+
+              <div className="cin-wld-card-body">
+                <h3 className="cin-wld-card-title">{film.title}</h3>
+                <p className="cin-wld-card-meta">
+                  {film.release_year ?? '—'}
+                  {film.duration_minutes ? ` · ${film.duration_minutes} mnt` : ''}
                 </p>
+                {film.genre ? <p className="cin-wld-card-genre">{film.genre}</p> : null}
+
+                <div className="cin-wld-card-actions">
+                  <Link
+                    to={`/?q=${encodeURIComponent(film.title)}`}
+                    className="cin-mini-btn cin-mini-btn--ghost"
+                  >
+                    Lihat Detail
+                  </Link>
+                  <button
+                    type="button"
+                    className="cin-icon-btn cin-icon-btn--danger"
+                    onClick={() => void removeItem(film)}
+                    title="Hapus dari watchlist"
+                    aria-label={`Hapus ${film.title}`}
+                  >
+                    <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15">
+                      <path
+                        fillRule="evenodd"
+                        d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"
+                        clipRule="evenodd"
+                      />
+                    </svg>
+                  </button>
+                </div>
               </div>
-              <div className="playlist-card-actions">
+            </article>
+          ))}
+        </div>
+      ) : (
+        <div className="cin-wld-list">
+          {filteredItems.map((film) => (
+            <article key={film.id} className="cin-wld-list-row">
+              <img
+                src={film.poster_url || FALLBACK_POSTER}
+                alt={film.title}
+                className="cin-wld-list-thumb"
+                referrerPolicy="no-referrer"
+                onError={(e) => {
+                  e.currentTarget.src = FALLBACK_POSTER;
+                }}
+              />
+              <div className="cin-wld-list-info">
+                <div className="cin-rec-meta">
+                  <span className="cin-pill-tag">{film.kind === 'SERIES' ? 'Serial' : 'Film'}</span>
+                  {film.release_year ? <span>{film.release_year}</span> : null}
+                  {film.duration_minutes ? <span>{film.duration_minutes} mnt</span> : null}
+                  <span className="cin-rec-rating">
+                    <StarIcon width={12} height={12} />
+                    {film.average_rating.toFixed(1)}
+                  </span>
+                </div>
+                <h3 className="cin-wld-list-title">{film.title}</h3>
+                {film.genre ? <p className="cin-rec-genre">{film.genre}</p> : null}
+              </div>
+              <div className="cin-wld-list-actions">
+                <Link
+                  to={`/?q=${encodeURIComponent(film.title)}`}
+                  className="cin-mini-btn cin-mini-btn--ghost"
+                >
+                  Detail
+                </Link>
                 <button
                   type="button"
-                  className="text-button danger"
+                  className="cin-mini-btn cin-mini-btn--danger"
                   onClick={() => void removeItem(film)}
                 >
                   Hapus
@@ -210,6 +549,179 @@ export function PlaylistDetailPage() {
           ))}
         </div>
       )}
+
+      {/* ── Edit Info Modal ── */}
+      {showEditModal ? (
+        <div className="cin-modal-backdrop" onClick={() => !editBusy && setShowEditModal(false)}>
+          <div
+            className="cin-modal"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-wl-title"
+          >
+            <div className="cin-modal-head">
+              <div>
+                <span className="cin-modal-eyebrow">Pengaturan Koleksi</span>
+                <h2 id="edit-wl-title" className="cin-modal-title">Edit Watchlist</h2>
+              </div>
+              <button
+                type="button"
+                className="cin-modal-close"
+                onClick={() => setShowEditModal(false)}
+                disabled={editBusy}
+                aria-label="Tutup"
+              >
+                <CloseIcon />
+              </button>
+            </div>
+
+            {editError ? <p className="alert alert-error">{editError}</p> : null}
+
+            <form className="cin-modal-form" onSubmit={handleSaveInfo}>
+              <label className="cin-field">
+                <span>Nama Watchlist</span>
+                <input
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  maxLength={100}
+                  required
+                  autoFocus
+                />
+              </label>
+
+              <label className="cin-field">
+                <span>Deskripsi</span>
+                <textarea
+                  value={editDesc}
+                  onChange={(e) => setEditDesc(e.target.value)}
+                  maxLength={500}
+                  rows={3}
+                />
+              </label>
+
+              <div className="cin-modal-actions">
+                <button
+                  type="button"
+                  className="cin-btn cin-btn--ghost"
+                  onClick={() => setShowEditModal(false)}
+                  disabled={editBusy}
+                >
+                  Batal
+                </button>
+                <button type="submit" className="cin-btn cin-btn--primary" disabled={editBusy}>
+                  {editBusy ? 'Menyimpan...' : 'Simpan Perubahan'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
+
+      {/* ── Add Film Modal ── */}
+      {showAddModal ? (
+        <div className="cin-modal-backdrop" onClick={() => setShowAddModal(false)}>
+          <div
+            className="cin-modal cin-modal--wide"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="add-film-title"
+          >
+            <div className="cin-modal-head">
+              <div>
+                <span className="cin-modal-eyebrow">Katalog SeriesVault</span>
+                <h2 id="add-film-title" className="cin-modal-title">
+                  Tambah Film ke “{playlist.name}”
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="cin-modal-close"
+                onClick={() => setShowAddModal(false)}
+                aria-label="Tutup"
+              >
+                <CloseIcon />
+              </button>
+            </div>
+
+            <div className="cin-modal-search-row">
+              <div className="cin-search-box">
+                <SearchIcon width={15} height={15} className="cin-search-icon" />
+                <input
+                  type="text"
+                  value={catalogSearch}
+                  onChange={(e) => setCatalogSearch(e.target.value)}
+                  placeholder="Cari judul film atau genre..."
+                  autoFocus
+                />
+              </div>
+              <div className="cin-segmented">
+                {(['ALL', 'FILM', 'SERIES'] as KindFilter[]).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    className={`cin-seg-btn ${catalogKind === k ? 'active' : ''}`}
+                    onClick={() => setCatalogKind(k)}
+                  >
+                    {k === 'ALL' ? 'Semua' : k === 'FILM' ? 'Film' : 'Serial'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="cin-picker-list">
+              {catalogLoading ? (
+                <p className="muted" style={{ textAlign: 'center', padding: '1.5rem 0' }}>
+                  Memuat katalog...
+                </p>
+              ) : filteredCatalog.length === 0 ? (
+                <p className="muted" style={{ textAlign: 'center', padding: '1.5rem 0' }}>
+                  Tidak ada film yang cocok.
+                </p>
+              ) : (
+                filteredCatalog.map((film) => {
+                  const alreadyIn = existingIds.has(film.id);
+                  const isAdding = addingId === film.id;
+                  return (
+                    <div key={film.id} className="cin-picker-row">
+                      <img
+                        src={film.poster_url || FALLBACK_POSTER}
+                        alt={film.title}
+                        className="cin-picker-thumb"
+                        referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          e.currentTarget.src = FALLBACK_POSTER;
+                        }}
+                      />
+                      <div className="cin-picker-info">
+                        <strong>{film.title}</strong>
+                        <span>
+                          {film.kind === 'SERIES' ? 'Serial' : 'Film'}
+                          {film.release_year ? ` · ${film.release_year}` : ''}
+                          {film.genre ? ` · ${film.genre}` : ''}
+                        </span>
+                      </div>
+                      {alreadyIn ? (
+                        <span className="cin-picker-added">✓ Tersimpan</span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="cin-mini-btn cin-mini-btn--primary"
+                          onClick={() => void handleAddFilm(film)}
+                          disabled={isAdding}
+                        >
+                          {isAdding ? '...' : '+ Tambah'}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
