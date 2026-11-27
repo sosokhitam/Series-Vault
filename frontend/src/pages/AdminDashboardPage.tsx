@@ -7,14 +7,25 @@ import type { AdminStats } from '../types';
 export function AdminDashboardPage() {
   const { user } = useAuth();
   const [stats, setStats] = useState<AdminStats | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  async function loadStats() {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const data = await apiFetch<AdminStats>('/admin/stats');
+      setStats(data);
+    } catch (reason: unknown) {
+      setError(reason instanceof Error ? reason.message : 'Gagal memuat statistik');
+    } finally {
+      setLoading(false);
+    }
+  }
+
   useEffect(() => {
-    apiFetch<AdminStats>('/admin/stats')
-      .then(setStats)
-      .catch((reason: unknown) => {
-        setError(reason instanceof Error ? reason.message : 'Gagal memuat statistik');
-      });
+    void loadStats();
   }, []);
 
   return (
@@ -33,9 +44,27 @@ export function AdminDashboardPage() {
         </Link>
       </header>
 
-      {error ? <p className="alert alert-error">{error}</p> : null}
+      {error ? (
+        <div className="alert alert-error" role="alert">
+          <span>{error}</span>
+          <button
+            type="button"
+            className="button button-ghost button-sm"
+            onClick={() => void loadStats()}
+            disabled={loading}
+          >
+            {loading ? 'Memuat...' : 'Coba lagi'}
+          </button>
+        </div>
+      ) : null}
 
-      <section className="stat-grid">
+      {loading ? (
+        <p className="muted" role="status">
+          Memuat statistik...
+        </p>
+      ) : null}
+
+      <section className="stat-grid" aria-busy={loading}>
         <article className="stat-card">
           <span className="stat-label">Film &amp; Serial</span>
           <strong className="stat-value">{stats ? stats.films : '—'}</strong>
@@ -84,7 +113,8 @@ export function AdminDashboardPage() {
             <li>Skema database sesuai proposal: selesai.</li>
             <li>CRUD katalog admin: selesai.</li>
             <li>Manajemen status pengguna: selesai.</li>
-            <li>Playlist, rating, komentar: berikutnya.</li>
+            <li>Watchlist, rating, dan review: selesai.</li>
+            <li>Audit log: tersedia di panel admin.</li>
           </ul>
         </section>
       </div>

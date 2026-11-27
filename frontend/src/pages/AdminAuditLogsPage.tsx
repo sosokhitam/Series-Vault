@@ -50,10 +50,12 @@ export function AdminAuditLogsPage() {
   const [filters, setFilters] = useState<Filters>(INITIAL_FILTERS);
   const [applied, setApplied] = useState<Filters>(INITIAL_FILTERS);
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function fetchLogs(nextOffset: number, nextFilters: Filters, nextLimit: number) {
     setLoading(true);
+    setLoaded(false);
     setError(null);
 
     try {
@@ -74,6 +76,7 @@ export function AdminAuditLogsPage() {
       setTotal(data.total);
       setActions(data.actions);
       setOffset(nextOffset);
+      setLoaded(true);
     } catch (reason: unknown) {
       setError(reason instanceof Error ? reason.message : 'Gagal memuat audit log');
     } finally {
@@ -189,15 +192,33 @@ export function AdminAuditLogsPage() {
         </form>
       </section>
 
-      {error ? <p className="alert alert-error">{error}</p> : null}
+      {error ? (
+        <div className="alert alert-error" role="alert">
+          <span>{error}</span>
+          <button
+            type="button"
+            className="button button-ghost button-sm"
+            onClick={() => void fetchLogs(offset, applied, limit)}
+            disabled={loading}
+          >
+            {loading ? 'Memuat...' : 'Coba lagi'}
+          </button>
+        </div>
+      ) : null}
 
       <div className="audit-summary">
         <span>
-          Menampilkan {logs.length === 0 ? 0 : offset + 1}–{offset + logs.length} dari {total} log
+          {total === 0
+            ? 'Tidak ada log untuk filter ini.'
+            : `Menampilkan ${offset + 1}–${offset + logs.length} dari ${total} log`}
         </span>
         <label className="audit-page-size">
           <span>Per halaman</span>
-          <select value={limit} onChange={(event) => changeLimit(Number(event.target.value))}>
+          <select
+            value={limit}
+            onChange={(event) => changeLimit(Number(event.target.value))}
+            disabled={loading}
+          >
             {[10, 25, 50, 100].map((size) => (
               <option key={size} value={size}>
                 {size}
@@ -208,8 +229,10 @@ export function AdminAuditLogsPage() {
       </div>
 
       {loading ? (
-        <p className="muted">Memuat audit log...</p>
-      ) : logs.length === 0 ? (
+        <p className="muted" role="status">
+          Memuat audit log...
+        </p>
+      ) : loaded && logs.length === 0 ? (
         <section className="panel empty-state">
           <h2>Tidak ada log</h2>
           <p className="muted">Tidak ada aktivitas yang cocok dengan filter.</p>
