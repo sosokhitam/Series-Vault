@@ -137,7 +137,7 @@ Ganti password akun uji sebelum demo publik.
 | --- | --- |
 | `NODE_ENV` | `development` / `test` / `production` |
 | `PORT` | Port Express (default 3000) |
-| `DATABASE_URL` | **Wajib.** Connection string PostgreSQL dari Supabase → Connect → **Session pooler** (port 5432) |
+| `DATABASE_URL` | **Wajib.** Connection string PostgreSQL dari Supabase → Connect → **Session pooler** (port 5432). Jangan menyertakan `sslmode=...` (parameter itu menimpa CA kustom aplikasi). |
 | `SESSION_SECRET` | **Wajib**, minimal 32 karakter, acak |
 | `APP_ORIGIN` | Origin frontend yang diizinkan, mis. `http://localhost:5173` |
 | `COOKIE_SECURE` | `true` hanya saat HTTPS/production |
@@ -233,7 +233,7 @@ Supabase dipakai **hanya sebagai PostgreSQL**. Supabase Auth, Data API, dan `ser
   ```
 
 - Migrasi bersifat append-only; jangan edit yang sudah diterapkan dan jangan mengubah skema lewat dashboard.
-- `DATABASE_URL` memakai **Session pooler** (port 5432) agar `express-session` dan prepared statement bekerja stabil. Jika password memuat karakter khusus, gunakan URI yang sudah di-encode dari dashboard.
+- `DATABASE_URL` memakai **Session pooler** (port 5432) agar `express-session` dan prepared statement bekerja stabil. Jika password memuat karakter khusus, gunakan URI yang sudah di-encode dari dashboard. Jangan menambahkan `?sslmode=require` karena `pg-connection-string` akan mengganti objek `ssl` yang berisi CA kustom; biarkan `src/lib/databaseSsl.ts` yang mengaturnya.
 - Koneksi TLS diverifikasi penuh memakai **Supabase Root CA 2021** di `backend/certs/prod-ca-2021.crt` (SHA-256 `80:70:25:AD:...:CA:FA`). Jangan mengganti ke `rejectUnauthorized: false`; sertifikat ini publik dan aman di-commit. Perbarui jika Supabase mengganti CA.
 - Role `anon`/`authenticated` dicabut dari tabel aplikasi; otorisasi dijalankan di Express. RLS tetap aktif sebagai lapisan pertahanan.
 
@@ -374,7 +374,7 @@ CI GitHub Actions akan menjadi gate utama tim dan rencananya mengunggah hasil se
 
 ## Docker
 
-- Development: `docker compose up --build` — hot reload (polling aktif untuk Windows).
+- Development: `docker compose up --build` — hot reload (polling aktif untuk Windows). Healthcheck `/api/health` dipasang sebelum middleware session/DB sehingga API tetap `healthy` walau Postgres sedang bermasalah; status database tetap terlihat di response health.
 - Production-like: `docker compose -f docker-compose.prod.yml up --build` — Nginx di http://localhost:8080.
 - `docker-entrypoint.sh` membandingkan hash `package-lock.json`; jika berubah, dependency di named volume diperbarui otomatis. Ini mencegah error “module not found” setelah `git pull`.
 - Catatan prod: `COOKIE_SECURE=true` sehingga cookie hanya dikirim lewat HTTPS. Untuk uji lokal via `http://localhost:8080`, set sementara ke `false`.

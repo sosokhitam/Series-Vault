@@ -6,6 +6,7 @@ import { ensureCsrf, requireCsrf } from './middleware/csrf.js';
 import { errorHandler, notFound } from './middleware/error.js';
 import { requireSameOrigin } from './middleware/origin.js';
 import { apiRouter } from './routes/index.js';
+import { healthRouter } from './routes/health.js';
 import { sessionMiddleware } from './lib/session.js';
 
 export const app = express();
@@ -16,6 +17,11 @@ if (env.NODE_ENV === 'production') {
 
 app.disable('x-powered-by');
 app.use(helmet());
+
+// Healthcheck sengaja dipasang sebelum session/DB agar status container
+// mencerminkan liveness API, bukan ketersediaan Postgres.
+app.use('/api/health', healthRouter);
+
 app.use(express.json({ limit: '100kb' }));
 app.use(sessionMiddleware);
 app.use(requireSameOrigin);
