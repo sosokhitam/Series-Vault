@@ -49,15 +49,18 @@ export function AdminFilmsPage() {
   const [total, setTotal] = useState(0);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<FilmForm>(emptyForm);
   const [busy, setBusy] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   async function loadFilms(search = query) {
     setLoading(true);
+    setLoaded(false);
     setError(null);
 
     try {
@@ -67,6 +70,7 @@ export function AdminFilmsPage() {
       );
       setFilms(data.items);
       setTotal(data.total);
+      setLoaded(true);
     } catch (reason: unknown) {
       setError(reason instanceof Error ? reason.message : 'Gagal memuat film');
     } finally {
@@ -150,6 +154,7 @@ export function AdminFilmsPage() {
 
     setError(null);
     setNotice(null);
+    setDeletingId(film.id);
 
     try {
       await apiFetch(`/admin/films/${film.id}`, { method: 'DELETE' });
@@ -157,6 +162,8 @@ export function AdminFilmsPage() {
       await loadFilms();
     } catch (reason: unknown) {
       setError(reason instanceof Error ? reason.message : 'Gagal menghapus film');
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -176,8 +183,24 @@ export function AdminFilmsPage() {
         </button>
       </header>
 
-      {notice ? <p className="alert alert-success">{notice}</p> : null}
-      {error ? <p className="alert alert-error">{error}</p> : null}
+      {notice ? (
+        <p className="alert alert-success" role="status">
+          {notice}
+        </p>
+      ) : null}
+      {error ? (
+        <div className="alert alert-error" role="alert">
+          <span>{error}</span>
+          <button
+            type="button"
+            className="button button-ghost button-sm"
+            onClick={() => void loadFilms()}
+            disabled={loading}
+          >
+            {loading ? 'Memuat...' : 'Coba lagi'}
+          </button>
+        </div>
+      ) : null}
 
       <div className="admin-toolbar">
         <form
@@ -349,8 +372,10 @@ export function AdminFilmsPage() {
       ) : null}
 
       {loading ? (
-        <p className="muted">Memuat katalog...</p>
-      ) : films.length === 0 ? (
+        <p className="muted" role="status">
+          Memuat katalog...
+        </p>
+      ) : loaded && films.length === 0 ? (
         <section className="panel empty-state">
           <h2>Belum ada film</h2>
           <p className="muted">
@@ -399,15 +424,21 @@ export function AdminFilmsPage() {
                   </td>
                   <td>
                     <div className="actions">
-                      <button type="button" className="text-button" onClick={() => openEdit(film)}>
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => openEdit(film)}
+                        disabled={deletingId === film.id}
+                      >
                         Edit
                       </button>
                       <button
                         type="button"
                         className="text-button danger"
                         onClick={() => void handleDelete(film)}
+                        disabled={deletingId === film.id}
                       >
-                        Hapus
+                        {deletingId === film.id ? 'Menghapus...' : 'Hapus'}
                       </button>
                     </div>
                   </td>

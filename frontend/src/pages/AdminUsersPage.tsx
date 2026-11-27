@@ -7,17 +7,20 @@ export function AdminUsersPage() {
   const { user: currentUser } = useAuth();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   async function loadUsers() {
     setLoading(true);
+    setLoaded(false);
     setError(null);
 
     try {
       const data = await apiFetch<{ items: AdminUser[] }>('/admin/users');
       setUsers(data.items);
+      setLoaded(true);
     } catch (reason: unknown) {
       setError(reason instanceof Error ? reason.message : 'Gagal memuat pengguna');
     } finally {
@@ -79,11 +82,34 @@ export function AdminUsersPage() {
         </button>
       </header>
 
-      {notice ? <p className="alert alert-success">{notice}</p> : null}
-      {error ? <p className="alert alert-error">{error}</p> : null}
+      {notice ? (
+        <p className="alert alert-success" role="status">
+          {notice}
+        </p>
+      ) : null}
+      {error ? (
+        <div className="alert alert-error" role="alert">
+          <span>{error}</span>
+          <button
+            type="button"
+            className="button button-ghost button-sm"
+            onClick={() => void loadUsers()}
+            disabled={loading}
+          >
+            {loading ? 'Memuat...' : 'Coba lagi'}
+          </button>
+        </div>
+      ) : null}
 
       {loading ? (
-        <p className="muted">Memuat pengguna...</p>
+        <p className="muted" role="status">
+          Memuat pengguna...
+        </p>
+      ) : loaded && users.length === 0 ? (
+        <section className="panel empty-state">
+          <h2>Belum ada pengguna</h2>
+          <p className="muted">Akun yang terdaftar akan tampil di sini.</p>
+        </section>
       ) : (
         <div className="table-wrap">
           <table className="data-table">
