@@ -37,6 +37,18 @@ export type AdminUser = {
   created_at: string;
 };
 
+export type UserComment = {
+  id: string;
+  body: string;
+  film_id: string;
+  film_title: string;
+  film_kind: 'FILM' | 'SERIES';
+  release_year: number | null;
+  poster_url: string | null;
+  score: number | null;
+  created_at: string;
+};
+
 export type AdminComment = {
   id: string;
   body: string;
