@@ -1,32 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { ApiError, apiFetch } from '../lib/api';
 import {
-  ArrowRightIcon,
-  BrandLogoIcon,
   ChevronRightIcon,
-  ClapperboardIcon,
   CloseIcon,
-  GamepadIcon,
-  MaskIcon,
-  SmileyIcon,
-  StarIcon,
-  TvIcon
+  StarIcon
 } from '../components/Icons';
 import { StarRating } from '../components/StarRating';
 import { FALLBACK_BACKDROP, FALLBACK_POSTER, cssUrl } from '../lib/media';
 import type { Film, PlaylistSummary, ProfileComment } from '../types';
 
 
-
-type HomeCategory = {
-  id: string;
-  name: string;
-  matchKey: string;
-  icon: 'film' | 'serial' | 'action' | 'drama' | 'scifi' | 'comedy';
-};
 
 function splitGenres(genre: string | null) {
   return genre
@@ -56,17 +42,6 @@ type MyReview = {
   created_at: string;
 };
 
-function iconForGenre(name: string): HomeCategory['icon'] {
-  const value = name.toLowerCase();
-
-  if (value.includes('action')) return 'action';
-  if (value.includes('drama')) return 'drama';
-  if (value.includes('sci-fi') || value.includes('scifi')) return 'scifi';
-  if (value.includes('komedi') || value.includes('comedy')) return 'comedy';
-
-  return 'film';
-}
-
 export function HomePage() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -92,7 +67,6 @@ export function HomePage() {
   const [reviewScore, setReviewScore] = useState(0);
   const [reviewText, setReviewText] = useState('');
   const [sortBy, setSortBy] = useState<'newest' | 'rating' | 'year' | 'title'>('newest');
-  const carouselRef = useRef<HTMLDivElement>(null);
 
   const searchQuery = searchParams.get('q') || '';
   const activeCategory = searchParams.get('category') || '';
@@ -236,34 +210,6 @@ export function HomePage() {
     };
   }, [selectedMovie?.id, user?.id]);
 
-  const categories = useMemo(() => {
-    const map = new Map<string, HomeCategory>();
-    const base: HomeCategory[] = [
-      { id: 'film', name: 'Film', matchKey: 'Film', icon: 'film' },
-      { id: 'serial', name: 'Serial', matchKey: 'Serial', icon: 'serial' }
-    ];
-
-    for (const category of base) {
-      map.set(category.name.toLowerCase(), category);
-    }
-
-    for (const film of films) {
-      for (const genre of splitGenres(film.genre)) {
-        const key = genre.toLowerCase();
-        if (!map.has(key)) {
-          map.set(key, {
-            id: key.replace(/\s+/g, '-'),
-            name: genre,
-            matchKey: genre,
-            icon: iconForGenre(genre)
-          });
-        }
-      }
-    }
-
-    return Array.from(map.values()).slice(0, 8);
-  }, [films]);
-
   const availableGenres = useMemo(() => {
     const counts = new Map<string, { label: string; count: number }>();
 
@@ -286,6 +232,11 @@ export function HomePage() {
       (a, b) => b.count - a.count || a.label.localeCompare(b.label)
     );
   }, [films, activeKind]);
+
+  const selectedGenreLabel =
+    availableGenres.find(
+      (genre) => genre.label.toLowerCase() === activeGenre.toLowerCase()
+    )?.label ?? '';
 
   const filteredMovies = useMemo(() => {
     let result = films;
@@ -365,19 +316,6 @@ export function HomePage() {
     setSearchParams(nextParams);
   }
 
-  function handleCategoryClick(matchKey: string) {
-    const lower = matchKey.toLowerCase();
-    if (lower === 'film') {
-      handleKindSelect(activeKind === 'FILM' ? 'ALL' : 'FILM');
-      return;
-    }
-    if (lower === 'serial') {
-      handleKindSelect(activeKind === 'SERIES' ? 'ALL' : 'SERIES');
-      return;
-    }
-    handleGenreSelect(matchKey);
-  }
-
   function clearFilters() {
     setSortBy('newest');
     setSearchParams(new URLSearchParams());
@@ -385,33 +323,6 @@ export function HomePage() {
 
   const hasActiveFilter =
     activeKind !== 'ALL' || Boolean(activeGenre) || Boolean(searchQuery) || sortBy !== 'newest';
-
-  function scrollCarousel(direction: 'left' | 'right') {
-    if (!carouselRef.current) return;
-    carouselRef.current.scrollBy({
-      left: direction === 'left' ? -320 : 320,
-      behavior: 'smooth'
-    });
-  }
-
-  function renderCategoryIcon(icon: HomeCategory['icon']) {
-    switch (icon) {
-      case 'film':
-        return <ClapperboardIcon className="cat-icon" />;
-      case 'serial':
-        return <TvIcon className="cat-icon" />;
-      case 'action':
-        return <StarIcon className="cat-icon" />;
-      case 'drama':
-        return <MaskIcon className="cat-icon" />;
-      case 'scifi':
-        return <GamepadIcon className="cat-icon" />;
-      case 'comedy':
-        return <SmileyIcon className="cat-icon" />;
-      default:
-        return <StarIcon className="cat-icon" />;
-    }
-  }
 
   function applyFilmRating(filmId: string, averageRating: number, ratingCount: number) {
     setFilms((current) =>
@@ -813,7 +724,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* ── Combined Filter Bar: Type + Dynamic Genre Chips + Sort ── */}
+      {/* Combined filter bar: type + genre + sort */}
       <section className="home-filter-bar" aria-label="Filter dan urutkan katalog">
         <div className="home-filter-top">
           <div className="home-type-pills" role="group" aria-label="Filter tipe tontonan">
@@ -846,6 +757,19 @@ export function HomePage() {
             </span>
             <select
               className="home-sort-select"
+              value={selectedGenreLabel}
+              onChange={(e) => handleGenreSelect(e.target.value)}
+              aria-label="Filter genre"
+            >
+              <option value="">Semua Genre</option>
+              {availableGenres.map((genre) => (
+                <option key={genre.label} value={genre.label}>
+                  {genre.label} ({genre.count})
+                </option>
+              ))}
+            </select>
+            <select
+              className="home-sort-select"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as 'newest' | 'rating' | 'year' | 'title')}
               aria-label="Urutkan katalog"
@@ -863,30 +787,7 @@ export function HomePage() {
           </div>
         </div>
 
-        {availableGenres.length > 0 ? (
-          <div className="home-genre-chips" role="group" aria-label="Filter genre">
-            <button
-              type="button"
-              className={`home-genre-chip ${!activeGenre ? 'active' : ''}`}
-              onClick={() => handleGenreSelect('')}
-            >
-              Semua Genre
-            </button>
-            {availableGenres.map((genre) => (
-              <button
-                key={genre.label}
-                type="button"
-                className={`home-genre-chip ${
-                  activeGenre.toLowerCase() === genre.label.toLowerCase() ? 'active' : ''
-                }`}
-                onClick={() => handleGenreSelect(genre.label)}
-              >
-                <span>{genre.label}</span>
-                <span className="home-genre-chip-count">{genre.count}</span>
-              </button>
-            ))}
-          </div>
-        ) : null}
+
       </section>
 
       <section id="rekomendasi" className="movie-section">
@@ -897,24 +798,10 @@ export function HomePage() {
               {hasActiveFilter ? 'Hasil Filter Katalog' : 'Katalog Terbaru'}
             </h2>
           </div>
-          <button
-            type="button"
-            className="section-more-link"
-            onClick={() => {
-              const element = carouselRef.current;
-              if (element) {
-                element.scrollTo({ left: element.scrollWidth, behavior: 'smooth' });
-              }
-            }}
-          >
-            <span>Lihat Semua</span>
-            <ArrowRightIcon />
-          </button>
         </div>
 
-        <div className="carousel-wrapper">
-          <div className="movie-cards-row" ref={carouselRef}>
-            {filteredMovies.map((film) => (
+        <div className="movie-cards-row">
+            {filteredMovies.slice(0, 12).map((film) => (
               <article
                 key={film.id}
                 className="movie-card"
@@ -979,66 +866,6 @@ export function HomePage() {
                 </button>
               </div>
             ) : null}
-          </div>
-
-          {filteredMovies.length > 5 ? (
-            <button
-              type="button"
-              className="carousel-control-btn carousel-control-right"
-              onClick={() => scrollCarousel('right')}
-              aria-label="Geser ke kanan"
-              title="Lihat lainnya"
-            >
-              <ChevronRightIcon />
-            </button>
-          ) : null}
-        </div>
-      </section>
-
-      <section className="category-section">
-        <div className="section-header">
-          <div className="section-title-box">
-            <span className="section-accent-bar" />
-            <h2 className="section-title">Kategori</h2>
-          </div>
-          <button type="button" className="section-more-link" onClick={clearFilters}>
-            <span>Lihat Semua</span>
-            <ArrowRightIcon />
-          </button>
-        </div>
-
-        <div className="categories-grid">
-          {categories.map((category) => {
-            const lower = category.matchKey.toLowerCase();
-            const isSelected =
-              (lower === 'film' && activeKind === 'FILM') ||
-              (lower === 'serial' && activeKind === 'SERIES') ||
-              (lower !== 'film' && lower !== 'serial' && activeGenre.toLowerCase() === lower);
-
-            const matchCount = films.filter((film) =>
-              lower === 'film'
-                ? film.kind === 'FILM'
-                : lower === 'serial'
-                  ? film.kind === 'SERIES'
-                  : splitGenres(film.genre).some((g) => g.toLowerCase() === lower)
-            ).length;
-
-            return (
-              <button
-                key={category.id}
-                type="button"
-                onClick={() => handleCategoryClick(category.matchKey)}
-                className={`category-card ${isSelected ? 'category-card-active' : ''}`}
-                aria-pressed={isSelected}
-              >
-                <div className="category-icon-wrapper">{renderCategoryIcon(category.icon)}</div>
-                <div className="category-text-wrap">
-                  <span className="category-label">{category.name}</span>
-                  <span className="category-count">{matchCount} judul</span>
-                </div>
-              </button>
-            );
-          })}
         </div>
       </section>
 
@@ -1342,112 +1169,10 @@ export function HomePage() {
         </div>
       ) : null}
 
-      <footer className="home-system-footer">
-        <div className="home-footer-card">
-          <div className="home-footer-grid">
-            {/* Brand & Description */}
-            <div className="home-footer-brand-col">
-              <Link to="/" className="brand home-footer-brand" onClick={clearFilters}>
-                <BrandLogoIcon className="brand-logo-svg" />
-                <span className="brand-name">
-                  Series<span className="brand-name-accent">Vault</span>
-                </span>
-              </Link>
-              <p className="home-footer-tagline">
-                Katalog film dan serial terkurasi untuk menyusun watchlist pribadi, memberi rating,
-                serta berbagi ulasan tontonan favoritmu.
-              </p>
-              <div className="home-footer-pill-row">
-                <span className="home-footer-stat-pill">
-                  <span className="system-indicator-dot" aria-hidden="true" />
-                  {films.length} Judul di Katalog
-                </span>
-              </div>
-            </div>
-
-            {/* Quick Navigation */}
-            <div className="home-footer-col">
-              <h3 className="home-footer-heading">Eksplorasi</h3>
-              <ul className="home-footer-links">
-                <li>
-                  <button type="button" onClick={clearFilters}>Semua Katalog</button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => handleKindSelect('FILM')}>Film</button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => handleKindSelect('SERIES')}>Serial</button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSortBy('rating');
-                      document.getElementById('rekomendasi')?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                  >
-                    Rating Tertinggi
-                  </button>
-                </li>
-              </ul>
-            </div>
-
-            {/* Popular Genres */}
-            <div className="home-footer-col">
-              <h3 className="home-footer-heading">Genre Populer</h3>
-              <ul className="home-footer-links">
-                {availableGenres.slice(0, 4).map((genre) => (
-                  <li key={genre.label}>
-                    <button type="button" onClick={() => handleGenreSelect(genre.label)}>
-                      {genre.label}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Account & Security */}
-            <div className="home-footer-col">
-              <h3 className="home-footer-heading">Status &amp; Keamanan</h3>
-              <p className="home-footer-status">
-                {user
-                  ? `Masuk sebagai ${user.username} (${user.role === 'ADMIN' ? 'Administrator' : 'User'}).`
-                  : 'Masuk untuk menyimpan watchlist pribadi dan memberi rating.'}
-              </p>
-              <details className="system-details-accordion">
-                <summary className="system-details-summary">
-                  <span className="system-indicator-dot" />
-                  <span>Spesifikasi Sistem</span>
-                  <span className="system-details-arrow">▾</span>
-                </summary>
-                <div className="system-details-content">
-                  <div className="system-spec-grid system-spec-grid--compact">
-                    <div className="spec-item">
-                      <span className="spec-label">Akses</span>
-                      <strong className="spec-value">RBAC Admin &amp; User</strong>
-                    </div>
-                    <div className="spec-item">
-                      <span className="spec-label">Database</span>
-                      <strong className="spec-value">PostgreSQL</strong>
-                    </div>
-                    <div className="spec-item">
-                      <span className="spec-label">Password</span>
-                      <strong className="spec-value">bcrypt cost 12</strong>
-                    </div>
-                    <div className="spec-item">
-                      <span className="spec-label">Proteksi</span>
-                      <strong className="spec-value">HttpOnly + CSRF</strong>
-                    </div>
-                  </div>
-                </div>
-              </details>
-            </div>
-          </div>
-
-          <div className="home-footer-bottom">
-            <span>© {new Date().getFullYear()} SeriesVault · Katalog Metadata Film &amp; Serial</span>
-            <span>Tanpa streaming · Fokus katalog &amp; watchlist pribadi</span>
-          </div>
+      <footer className="home-footer-clean">
+        <div className="home-footer-clean-bottom">
+          <span>&copy; {new Date().getFullYear()} SeriesVault</span>
+          <span>Katalog film &amp; serial, bukan layanan streaming.</span>
         </div>
       </footer>
     </div>

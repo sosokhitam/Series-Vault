@@ -306,23 +306,12 @@
   transform: translateX(2px);
 }
 
-/* Carousel Row */
-.carousel-wrapper {
-  position: relative;
-}
-
+/* Catalog grid */
 .movie-cards-row {
-  display: flex;
-  gap: 0.95rem;
-  overflow-x: auto;
-  scroll-behavior: smooth;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1rem;
   padding: 0.35rem 0.15rem 0.75rem;
-}
-
-.movie-cards-row::-webkit-scrollbar {
-  display: none;
 }
 
 .carousel-control-btn {
@@ -362,9 +351,7 @@
 /* Movie Card */
 .movie-card {
   position: relative;
-  flex: 0 0 calc((100% - 5 * 0.95rem) / 6);
-  min-width: 140px;
-  scroll-snap-align: start;
+  min-width: 0;
   border-radius: 14px;
   overflow: hidden;
   background: var(--surface);
@@ -697,7 +684,7 @@
   }
 
   .movie-cards-row {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .categories-grid {
@@ -750,10 +737,7 @@
   }
 
   .movie-cards-row {
-    grid-auto-flow: column;
-    grid-auto-columns: 160px;
-    grid-template-columns: none;
-    overflow-x: auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .modal-body {
@@ -1078,7 +1062,7 @@ html[data-theme='light'] .home-genre-chip.active .home-genre-chip-count {
 
 .home-footer-grid {
   display: grid;
-  grid-template-columns: 1.5fr 0.85fr 0.85fr 1.25fr;
+  grid-template-columns: 1.5fr 0.75fr 0.75fr;
   gap: 2rem;
   align-items: start;
 }
@@ -1180,7 +1164,6 @@ html[data-theme='light'] .home-genre-chip.active .home-genre-chip-count {
 .home-footer-bottom {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 1rem;
   flex-wrap: wrap;
   padding-top: 1.15rem;
@@ -1463,5 +1446,46 @@ html[data-theme='light'] .hero-section--v2 {
 
   .hero-visual-col {
     display: none;
+  }
+}
+
+
+/* Minimal footer */
+.home-footer-clean {
+  margin-top: 2.5rem;
+  padding: 1.25rem 0 0.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.home-footer-clean-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  color: #64748b;
+  font-size: 0.74rem;
+}
+
+html[data-theme='light'] .home-footer-clean {
+  border-top-color: #e2e8f0;
+}
+
+html[data-theme='light'] .home-footer-clean-bottom {
+  color: #64748b;
+}
+
+@media (max-width: 600px) {
+  .home-footer-clean-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+
+@media (max-width: 600px) {
+  .movie-cards-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem;
   }
 }

@@ -435,3 +435,37 @@ html[data-theme='light'] .auth-pw-checklist li.invalid {
   }
 }
 
+
+
+.auth-back-btn {
+  position: absolute;
+  top: 1.25rem;
+  left: 1.5rem;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+  background: rgba(9, 12, 20, 0.62);
+  color: #e2e8f0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  backdrop-filter: blur(10px);
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.auth-back-btn:hover {
+  border-color: rgba(255, 107, 43, 0.6);
+  background: rgba(255, 107, 43, 0.12);
+  color: #ffffff;
+}
+
+@media (max-width: 540px) {
+  .auth-back-btn {
+    top: 0.9rem;
+    left: 1rem;
+  }
+}

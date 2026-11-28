@@ -1,4 +1,52 @@
 [
+{
+  "kind": "FILM",
+  "title": "Dune: Part Two",
+  "synopsis": "Paul Atreides bersatu dengan Chani dan Fremen untuk membalas pengkhianatan yang menghancurkan keluarganya, sambil menghadapi pilihan antara cinta dan takdir yang dapat mengubah masa depan Arrakis.",
+  "genre": "Sci-Fi, Adventure, Drama",
+  "release_year": 2024,
+  "duration_minutes": 166,
+  "director": "Denis Villeneuve",
+  "cast": "Timothee Chalamet, Zendaya, Rebecca Ferguson, Austin Butler",
+  "poster_url": "https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg",
+  "backdrop_url": "https://image.tmdb.org/t/p/w1280/xOMo8BRK7PfcJv9JCnx7s5hj0PX.jpg"
+},
+{
+  "kind": "FILM",
+  "title": "Oppenheimer",
+  "synopsis": "Kisah J. Robert Oppenheimer, ilmuwan yang memimpin Proyek Manhattan dan pergulatan moralnya setelah dunia memasuki era senjata nuklir.",
+  "genre": "Drama, History, Thriller",
+  "release_year": 2023,
+  "duration_minutes": 180,
+  "director": "Christopher Nolan",
+  "cast": "Cillian Murphy, Emily Blunt, Matt Damon, Robert Downey Jr.",
+  "poster_url": "https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg",
+  "backdrop_url": "https://image.tmdb.org/t/p/w1280/fm6KqXpk3M2HVveHwCrBSSBaO0V.jpg"
+},
+{
+  "kind": "SERIES",
+  "title": "The Last of Us",
+  "synopsis": "Dua puluh tahun setelah peradaban hancur akibat infeksi jamur, Joel ditugaskan membawa Ellie melintasi Amerika Serikat yang berbahaya.",
+  "genre": "Drama, Action, Adventure",
+  "release_year": 2023,
+  "duration_minutes": null,
+  "director": "Craig Mazin, Neil Druckmann",
+  "cast": "Pedro Pascal, Bella Ramsey",
+  "poster_url": "https://image.tmdb.org/t/p/w500/uKvVjHNqB5VmOrdxqAt2F7J78ED.jpg",
+  "backdrop_url": "https://image.tmdb.org/t/p/w1280/uDgy6hyPd82kOHh6I95FLtLnj6p.jpg"
+},
+{
+  "kind": "SERIES",
+  "title": "Wednesday",
+  "synopsis": "Wednesday Addams pindah ke Nevermore Academy dan menggunakan kecerdasan serta kemampuan detektifnya untuk mengungkap misteri di sekitar sekolah.",
+  "genre": "Komedi, Fantasy, Mystery",
+  "release_year": 2022,
+  "duration_minutes": null,
+  "director": "Alfred Gough, Miles Millar",
+  "cast": "Jenna Ortega, Emma Myers, Catherine Zeta-Jones",
+  "poster_url": "https://image.tmdb.org/t/p/w500/9PFonBhy4cQy7Jz20NpMygczOkv.jpg",
+  "backdrop_url": "https://image.tmdb.org/t/p/w1280/iHSwvRVsRyxpX7FE7GbviaDvgGZ.jpg"
+},
   {
     "kind": "FILM",
     "title": "Interstellar",

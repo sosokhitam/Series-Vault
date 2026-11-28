@@ -290,7 +290,7 @@ Endpoint:
 | POST | `/api/logout` | Hapus sesi server + cookie |
 | GET | `/api/me` | Profil dari sesi aktif |
 | GET | `/api/health` | Status API + database |
-| GET | `/api/films` | Katalog publik (`q`, `sort`, `order`, `limit`, `offset`) + `average_rating`, `rating_count` |
+| GET | `/api/films` | Katalog publik (`q` judul/genre, `sort`, `order`, `limit`, `offset`) + `average_rating`, `rating_count`; fallback pencarian mirip (`pg_trgm`, flag `fuzzy`) bila tidak ada hasil persis |
 | GET | `/api/films/:id` | Detail film + agregat rating |
 | GET | `/api/admin/stats` | Statistik dashboard (ADMIN) |
 | GET | `/api/admin/users` | Daftar pengguna (ADMIN) |

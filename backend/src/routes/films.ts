@@ -52,13 +52,13 @@ filmsRouter.get(
 
     if (q && q.length > 0) {
       params.push(`%${q}%`);
-      whereClause = `where f.title ilike $1`;
+      whereClause = `where (lower(f.title) like lower($1) or lower(coalesce(f.genre, '')) like lower($1))`;
     }
 
     const limitIndex = params.length + 1;
     const offsetIndex = params.length + 2;
 
-    const { rows } = await pool.query<FilmRow>(
+    const exactResult = await pool.query<FilmRow>(
       `select ${FILM_SELECT}
        ${FILM_JOIN}
        ${whereClause}
@@ -68,16 +68,54 @@ filmsRouter.get(
       [...params, limit, offset]
     );
 
-    const count = await pool.query<{ count: number }>(
+    const exactCount = await pool.query<{ count: number }>(
       `select count(*)::int as count from public.films f ${whereClause}`,
       params
     );
 
+    let rows = exactResult.rows;
+    let total = exactCount.rows[0]?.count ?? 0;
+    let fuzzy = false;
+
+    if (total === 0 && q && q.length >= 3) {
+      const fuzzyResult = await pool.query<FilmRow>(
+        `select ${FILM_SELECT},
+          max(greatest(
+            word_similarity(lower($1), lower(f.title)),
+            word_similarity(lower($1), lower(coalesce(f.genre, '')))
+          ))::float8 as similarity
+         ${FILM_JOIN}
+         where word_similarity(lower($1), lower(f.title)) > 0.4
+            or word_similarity(lower($1), lower(coalesce(f.genre, ''))) > 0.4
+         group by f.id
+         order by similarity desc, f.created_at desc, f.id
+         limit $2 offset $3`,
+        [q, limit, offset]
+      );
+
+      const fuzzyCount = await pool.query<{ count: number }>(
+        `select count(*)::int as count
+         from public.films f
+         where word_similarity(lower($1), lower(f.title)) > 0.4
+            or word_similarity(lower($1), lower(coalesce(f.genre, ''))) > 0.4`,
+        [q]
+      );
+
+      const fuzzyTotal = fuzzyCount.rows[0]?.count ?? 0;
+
+      if (fuzzyTotal > 0) {
+        rows = fuzzyResult.rows;
+        total = fuzzyTotal;
+        fuzzy = true;
+      }
+    }
+
     return res.json({
       items: rows,
-      total: count.rows[0]?.count ?? 0,
+      total,
       limit,
-      offset
+      offset,
+      fuzzy
     });
   })
 );

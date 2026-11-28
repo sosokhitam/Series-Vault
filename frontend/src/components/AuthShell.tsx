@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { apiFetch } from '../lib/api';
 import { FALLBACK_POSTER } from '../lib/media';
-import { BrandLogoIcon, StarIcon } from './Icons';
+import { BrandLogoIcon, ChevronLeftIcon, StarIcon } from './Icons';
 import type { Film } from '../types';
 
 type AuthShellProps = {
@@ -34,6 +35,11 @@ export function AuthShell({ mode, children }: AuthShellProps) {
       <div className="auth-cinema-bg" aria-hidden="true" />
       <div className="auth-cinema-vignette" aria-hidden="true" />
       <div className="auth-cinema-glow" aria-hidden="true" />
+
+      <Link to="/" className="auth-back-btn" aria-label="Kembali ke halaman utama">
+        <ChevronLeftIcon width={16} height={16} />
+        <span>Kembali</span>
+      </Link>
 
       <div className="auth-cinema-container">
         {/* Left Cinematic Showcase */}
