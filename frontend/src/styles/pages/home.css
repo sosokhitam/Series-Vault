@@ -1325,3 +1325,143 @@ html[data-theme='light'] .home-footer-bottom {
     height: 36px;
   }
 }
+
+
+/* =======================================================
+   HERO BANNER V2 — 2-COLUMN VISUAL SHOWCASE + RELIABLE BACKDROP
+   ======================================================= */
+
+.hero-section--v2 {
+  background: #0d1018;
+}
+
+.hero-backdrop-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 25%;
+  filter: saturate(1.1) brightness(0.82);
+  transform: scale(1.03);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.hero-backdrop-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(95deg, rgba(10, 12, 18, 0.96) 0%, rgba(10, 12, 18, 0.84) 44%, rgba(10, 12, 18, 0.48) 76%, rgba(10, 12, 18, 0.62) 100%),
+    radial-gradient(ellipse 45% 70% at 85% 50%, rgba(255, 107, 43, 0.16) 0%, transparent 72%);
+}
+
+.hero-main-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2.25rem;
+}
+
+.hero-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.95rem;
+}
+
+.hero-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.24rem 0.65rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+  color: #e2e8f0;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.hero-meta-chip--rating {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #fbbf24;
+  font-weight: 700;
+}
+
+.hero-visual-col {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-right: 0.75rem;
+}
+
+.hero-poster-showcase {
+  position: relative;
+  width: 205px;
+  aspect-ratio: 2 / 3;
+  padding: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: #141722;
+  box-shadow:
+    0 24px 50px rgba(0, 0, 0, 0.65),
+    0 0 32px rgba(255, 107, 43, 0.22);
+  cursor: pointer;
+  transform: rotate(1.5deg);
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+}
+
+.hero-poster-showcase:hover {
+  transform: rotate(0deg) translateY(-6px) scale(1.03);
+  border-color: rgba(255, 107, 43, 0.75);
+  box-shadow:
+    0 30px 60px rgba(0, 0, 0, 0.75),
+    0 0 42px rgba(255, 107, 43, 0.36);
+}
+
+.hero-poster-showcase-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.hero-poster-showcase-badge {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.24rem 0.55rem;
+  border-radius: 8px;
+  background: rgba(10, 12, 18, 0.84);
+  backdrop-filter: blur(8px);
+  color: #fbbf24;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* Light mode shadow refinement for hero card */
+html[data-theme='light'] .hero-section--v2 {
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+@media (max-width: 860px) {
+  .hero-main-row {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  .hero-visual-col {
+    display: none;
+  }
+}
