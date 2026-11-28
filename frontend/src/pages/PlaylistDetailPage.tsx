@@ -1,11 +1,22 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { apiFetch } from '../lib/api';
+import { formatDate, formatDurationTotal } from '../lib/format';
 import { FALLBACK_BACKDROP, FALLBACK_POSTER, cssUrl } from '../lib/media';
 import { ConfirmModal } from '../components/ConfirmModal';
-import { CloseIcon, SearchIcon, StarIcon } from '../components/Icons';
-import type { Film } from '../types';
+import {
+  BookmarkIcon,
+  ClapperboardIcon,
+  CloseIcon,
+  ClockIcon,
+  SearchIcon,
+  StarIcon,
+  TvIcon
+} from '../components/Icons';
+import { WatchlistStats } from '../components/WatchlistStats';
+import type { WatchlistStat } from '../components/WatchlistStats';
+import type { Film, WatchlistItem } from '../types';
 
 type Playlist = {
   id: string;
@@ -19,20 +30,12 @@ type KindFilter = 'ALL' | 'FILM' | 'SERIES';
 type SortOption = 'added' | 'rating' | 'year' | 'title';
 type ViewMode = 'grid' | 'list';
 
-function formatDurationTotal(minutes: number) {
-  if (minutes <= 0) return null;
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  if (hours === 0) return `${mins} mnt`;
-  return mins > 0 ? `${hours}j ${mins}m` : `${hours} jam`;
-}
-
 export function PlaylistDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
 
   const [playlist, setPlaylist] = useState<Playlist | null>(null);
-  const [items, setItems] = useState<Film[]>([]);
+  const [items, setItems] = useState<WatchlistItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -40,6 +43,8 @@ export function PlaylistDetailPage() {
   // Filter / Sort / View
   const [search, setSearch] = useState('');
   const [kindFilter, setKindFilter] = useState<KindFilter>('ALL');
+  const [genreFilter, setGenreFilter] = useState('');
+  const [yearFilter, setYearFilter] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('added');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
 
@@ -57,6 +62,7 @@ export function PlaylistDetailPage() {
   const [catalogSearch, setCatalogSearch] = useState('');
   const [catalogKind, setCatalogKind] = useState<KindFilter>('ALL');
   const [addingId, setAddingId] = useState<string | null>(null);
+  const catalogRequestRef = useRef(0);
 
   // Delete Confirm Modal
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -68,7 +74,7 @@ export function PlaylistDetailPage() {
     setError(null);
 
     try {
-      const data = await apiFetch<{ playlist: Playlist; items: Film[] }>(`/playlists/${id}`);
+      const data = await apiFetch<{ playlist: Playlist; items: WatchlistItem[] }>(`/playlists/${id}`);
       setPlaylist(data.playlist);
       setItems(data.items);
       setEditName(data.playlist.name);
@@ -84,23 +90,37 @@ export function PlaylistDetailPage() {
     void loadDetail();
   }, [id]);
 
-  async function openAddModal() {
+  function openAddModal() {
+    catalogRequestRef.current += 1;
     setShowAddModal(true);
     setCatalogSearch('');
     setCatalogKind('ALL');
-
-    if (catalog.length === 0) {
-      setCatalogLoading(true);
-      try {
-        const data = await apiFetch<{ items: Film[] }>('/films?limit=50&sort=created_at&order=desc');
-        setCatalog(data.items);
-      } catch {
-        // Non-fatal
-      } finally {
-        setCatalogLoading(false);
-      }
-    }
   }
+
+  useEffect(() => {
+    if (!showAddModal) return;
+
+    const query = catalogSearch.trim();
+    const requestId = ++catalogRequestRef.current;
+    const timer = window.setTimeout(() => {
+      setCatalogLoading(true);
+      const params = new URLSearchParams({ limit: '50', sort: 'title', order: 'asc' });
+      if (query) params.set('q', query);
+
+      apiFetch<{ items: Film[] }>(`/films?${params.toString()}`)
+        .then((data) => {
+          if (requestId === catalogRequestRef.current) setCatalog(data.items);
+        })
+        .catch(() => {
+          if (requestId === catalogRequestRef.current) setCatalog([]);
+        })
+        .finally(() => {
+          if (requestId === catalogRequestRef.current) setCatalogLoading(false);
+        });
+    }, query ? 300 : 0);
+
+    return () => window.clearTimeout(timer);
+  }, [showAddModal, catalogSearch]);
 
   async function handleSaveInfo(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -134,7 +154,8 @@ export function PlaylistDetailPage() {
         body: JSON.stringify({ film_id: film.id })
       });
       if (result.added) {
-        setItems((current) => [film, ...current.filter((item) => item.id !== film.id)]);
+        const addedItem: WatchlistItem = { ...film, added_at: new Date().toISOString() };
+        setItems((current) => [addedItem, ...current.filter((item) => item.id !== film.id)]);
         setNotice(`"${film.title}" ditambahkan ke watchlist.`);
       }
     } catch (reason: unknown) {
@@ -144,7 +165,7 @@ export function PlaylistDetailPage() {
     }
   }
 
-  async function removeItem(film: Film) {
+  async function removeItem(film: WatchlistItem) {
     if (!id) return;
     setError(null);
 
@@ -181,10 +202,46 @@ export function PlaylistDetailPage() {
     return { filmsCount, seriesCount, totalMinutes };
   }, [items]);
 
+  const genreOptions = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          items.flatMap((item) =>
+            (item.genre ?? '')
+              .split(',')
+              .map((genre) => genre.trim())
+              .filter(Boolean)
+          )
+        )
+      ).sort((a, b) => a.localeCompare(b)),
+    [items]
+  );
+
+  const yearOptions = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          items
+            .map((item) => item.release_year)
+            .filter((year): year is number => year !== null && year !== undefined)
+        )
+      ).sort((a, b) => b - a),
+    [items]
+  );
+
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
     let list = items.filter((film) => {
       if (kindFilter !== 'ALL' && film.kind !== kindFilter) return false;
+      if (
+        genreFilter &&
+        !(film.genre ?? '')
+          .split(',')
+          .some((genre) => genre.trim() === genreFilter)
+      ) {
+        return false;
+      }
+      if (yearFilter && String(film.release_year ?? '') !== yearFilter) return false;
       if (!q) return true;
       return (
         film.title.toLowerCase().includes(q) ||
@@ -201,19 +258,13 @@ export function PlaylistDetailPage() {
     }
 
     return list;
-  }, [items, search, kindFilter, sortBy]);
+  }, [items, search, kindFilter, genreFilter, yearFilter, sortBy]);
 
-  const filteredCatalog = useMemo(() => {
-    const q = catalogSearch.trim().toLowerCase();
-    return catalog.filter((film) => {
-      if (catalogKind !== 'ALL' && film.kind !== catalogKind) return false;
-      if (!q) return true;
-      return (
-        film.title.toLowerCase().includes(q) ||
-        (film.genre ?? '').toLowerCase().includes(q)
-      );
-    });
-  }, [catalog, catalogSearch, catalogKind]);
+  const filteredCatalog = useMemo(
+    () =>
+      catalog.filter((film) => catalogKind === 'ALL' || film.kind === catalogKind),
+    [catalog, catalogKind]
+  );
 
   if (loading) {
     return (
@@ -244,6 +295,37 @@ export function PlaylistDetailPage() {
 
   const heroImage = items[0]?.backdrop_url || items[0]?.poster_url || FALLBACK_BACKDROP;
   const durationLabel = formatDurationTotal(statsSummary.totalMinutes);
+
+  const detailStats: WatchlistStat[] = [
+    {
+      label: 'Judul',
+      value: String(items.length),
+      hint: `Dibuat ${formatDate(playlist.created_at)}`,
+      icon: <BookmarkIcon width={20} height={20} />,
+      tone: 'orange'
+    },
+    {
+      label: 'Film',
+      value: String(statsSummary.filmsCount),
+      hint: 'Judul berformat film',
+      icon: <ClapperboardIcon width={20} height={20} />,
+      tone: 'blue'
+    },
+    {
+      label: 'Serial',
+      value: String(statsSummary.seriesCount),
+      hint: 'Judul berformat serial',
+      icon: <TvIcon width={20} height={20} />,
+      tone: 'comment'
+    },
+    {
+      label: 'Total Durasi',
+      value: durationLabel ?? '—',
+      hint: 'Estimasi waktu tonton',
+      icon: <ClockIcon width={20} height={20} />,
+      tone: 'star'
+    }
+  ];
 
   return (
     <div className="cin-dashboard">
@@ -338,6 +420,13 @@ export function PlaylistDetailPage() {
       ) : null}
       {error ? <p className="alert alert-error">{error}</p> : null}
 
+      {/* ── Collection Stats ── */}
+      <WatchlistStats stats={detailStats} label="Ringkasan koleksi ini" />
+      <p className="cin-wl-stats-note">
+        Dibuat {formatDate(playlist.created_at)} · Terakhir diperbarui{' '}
+        {formatDate(playlist.updated_at)}
+      </p>
+
       {/* ── Filter & View Toolbar ── */}
       {items.length > 0 ? (
         <div className="cin-toolbar">
@@ -375,6 +464,34 @@ export function PlaylistDetailPage() {
                 </button>
               ))}
             </div>
+
+            <select
+              className="cin-select"
+              value={genreFilter}
+              onChange={(e) => setGenreFilter(e.target.value)}
+              aria-label="Filter genre"
+            >
+              <option value="">Semua Genre</option>
+              {genreOptions.map((genre) => (
+                <option key={genre} value={genre}>
+                  {genre}
+                </option>
+              ))}
+            </select>
+
+            <select
+              className="cin-select"
+              value={yearFilter}
+              onChange={(e) => setYearFilter(e.target.value)}
+              aria-label="Filter tahun"
+            >
+              <option value="">Semua Tahun</option>
+              {yearOptions.map((year) => (
+                <option key={year} value={year}>
+                  {year}
+                </option>
+              ))}
+            </select>
 
             <select
               className="cin-select"
@@ -449,6 +566,8 @@ export function PlaylistDetailPage() {
             onClick={() => {
               setSearch('');
               setKindFilter('ALL');
+              setGenreFilter('');
+              setYearFilter('');
             }}
           >
             Reset Filter
@@ -474,6 +593,9 @@ export function PlaylistDetailPage() {
                 <span className="cin-poster-badge-rating">
                   <StarIcon width={11} height={11} />
                   {film.average_rating.toFixed(1)}
+                  {film.rating_count > 0 ? (
+                    <span className="cin-wld-rating-count"> ({film.rating_count})</span>
+                  ) : null}
                 </span>
               </div>
 
@@ -484,6 +606,7 @@ export function PlaylistDetailPage() {
                   {film.duration_minutes ? ` · ${film.duration_minutes} mnt` : ''}
                 </p>
                 {film.genre ? <p className="cin-wld-card-genre">{film.genre}</p> : null}
+                <p className="cin-wld-added">Ditambahkan {formatDate(film.added_at)}</p>
 
                 <div className="cin-wld-card-actions">
                   <Link
@@ -533,10 +656,14 @@ export function PlaylistDetailPage() {
                   <span className="cin-rec-rating">
                     <StarIcon width={12} height={12} />
                     {film.average_rating.toFixed(1)}
+                    {film.rating_count > 0 ? (
+                      <span className="cin-wld-rating-count"> ({film.rating_count})</span>
+                    ) : null}
                   </span>
                 </div>
                 <h3 className="cin-wld-list-title">{film.title}</h3>
                 {film.genre ? <p className="cin-rec-genre">{film.genre}</p> : null}
+                <p className="cin-wld-added">Ditambahkan {formatDate(film.added_at)}</p>
               </div>
               <div className="cin-wld-list-actions">
                 <Link
