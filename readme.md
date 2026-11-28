@@ -20,7 +20,7 @@ Aplikasi web katalog film & serial dengan autentikasi mandiri, pemisahan role Ad
 | Backend | Express 4, TypeScript, Zod, Helmet, express-rate-limit |
 | Autentikasi | Mandiri di Express: bcrypt (cost 12), express-session + PostgreSQL |
 | Database | PostgreSQL (Supabase, Session pooler) |
-| Proteksi | CSRF token, Origin check, cookie HttpOnly/SameSite, RBAC, audit log |
+| Proteksi | CSRF token (`timingSafeEqual`), Origin/Referer check, cookie HttpOnly/SameSite, constant-time login, RBAC, audit log, CSP & Permissions-Policy |
 | Container | Docker + Docker Compose |
 | Security tools | Semgrep (SAST), OWASP ZAP (DAST), npm audit (SCA) — CI menyusul |
 
@@ -44,10 +44,16 @@ Aplikasi web katalog film & serial dengan autentikasi mandiri, pemisahan role Ad
 │  │  ├─ middleware/auth.ts      # requireAuth / requireAdmin
 │  │  ├─ middleware/csrf.ts      # token CSRF
 │  │  ├─ middleware/error.ts
-│  │  ├─ middleware/origin.ts
-│  │  ├─ routes/auth.ts
+│  │  ├─ middleware/origin.ts    # validasi Origin + fallback Referer
+│  │  ├─ routes/auth.ts          # register, login, logout, me, csrf
+│  │  ├─ routes/films.ts         # katalog publik & detail film
+│  │  ├─ routes/playlists.ts     # watchlist pribadi + pratinjau poster
+│  │  ├─ routes/ratings.ts       # rating 1–5
+│  │  ├─ routes/comments.ts      # review (1 per user per film) & moderasi
+│  │  ├─ routes/me.ts            # statistik & aktivitas/selera genre user
+│  │  ├─ routes/admin.ts         # manajemen film, user, & audit log
 │  │  ├─ routes/health.ts
-│  │  └─ schemas/auth.ts
+│  │  └─ schemas/                # validasi Zod (auth, film, user, admin)
 │  ├─ certs/prod-ca-2021.crt     # CA Supabase (TLS verification)
 │  ├─ scripts/check-db.ts
 │  ├─ scripts/create-admin.ts
@@ -58,14 +64,26 @@ Aplikasi web katalog film & serial dengan autentikasi mandiri, pemisahan role Ad
 │  ├─ .env.example
 │  └─ Dockerfile
 ├─ frontend/
-│  ├─ src/lib/api.ts             # fetch + CSRF otomatis
+│  ├─ public/
+│  │  ├─ favicon.svg             # logo tab browser SeriesVault
+│  │  ├─ auth-action-bg.jpg      # latar sinematik halaman login/register
+│  │  └─ theme-init.js           # inisialisasi tema terang/gelap anti-flicker
+│  ├─ src/
+│  │  ├─ App.tsx                 # routing + code splitting (React.lazy)
+│  │  ├─ index.css               # entry point CSS modular
+│  │  ├─ components/             # AuthShell, ConfirmModal, ProfileMenu, dll.
+│  │  ├─ layouts/                # PublicLayout (mobile drawer), UserLayout, AdminLayout
+│  │  ├─ lib/api.ts              # fetch + CSRF otomatis
+│  │  ├─ pages/                  # Home, Auth, Dashboard, Watchlist, Admin
+│  │  └─ styles/                 # CSS modular (base/, components/, pages/)
 │  ├─ docker-entrypoint.sh
-│  ├─ nginx.conf                 # stage prod
+│  ├─ nginx.conf                 # stage prod (CSP, Permissions-Policy, proxy /api)
 │  └─ Dockerfile
 └─ supabase/migrations/
-   ├─ 20261111170000_init.sql            # iterasi awal (legacy)
-   ├─ 20261116130000_own_auth_schema.sql # auth & tabel utama
-   └─ 20261118120000_film_media_fields.sql # backdrop_url + cast_members
+   ├─ 20261111170000_init.sql               # iterasi awal (legacy)
+   ├─ 20261116130000_own_auth_schema.sql    # auth & tabel utama
+   ├─ 20261118120000_film_media_fields.sql  # backdrop_url + cast_members
+   └─ 20261125150000_one_review_per_user.sql # batas 1 review per user per film
 ```
 
 ## Prasyarat
@@ -174,18 +192,18 @@ npm run preview
 
 | Route | Akses | Keterangan |
 | --- | --- | --- |
-| `/` | Publik | Landing page + tombol Login/Registrasi |
-| `/login` | Guest | Form login; Admin diarahkan ke `/admin` |
-| `/register` | Guest | Registrasi user lalu login otomatis |
-| `/dashboard` | USER | Dashboard user dengan sidebar + profil + statistik |
-| `/watchlist` | USER | Daftar watchlist pribadi; form buat muncul setelah tombol diklik |
-| `/watchlist/:id` | USER | Detail watchlist, ubah, hapus, keluarkan film |
-| `/admin` | ADMIN | Dashboard admin + statistik |
+| `/` | Publik | Hero 2 kolom (poster showcase), filter tipe + chip genre dinamis + urutkan, deep-link `?film=<id>`, kategori 4×2, footer modern, & drawer mobile kanan |
+| `/login` | Guest | Form login sinematik bertema film action; Admin diarahkan ke `/admin` |
+| `/register` | Guest | Registrasi user dengan checklist syarat password interaktif |
+| `/dashboard` | USER | Dashboard user: 4 kartu statistik, Watchlist Terbaru, Rekomendasi Populer (+ simpan cepat), Aktivitas Terbaru, & grafik Selera Genre |
+| `/watchlist` | USER | Daftar watchlist berkolase 1–4 poster, pencarian/urutkan, modal buat/edit, template cepat, & modal konfirmasi hapus |
+| `/watchlist/:id` | USER | Header sinematik blur, modal `+ Tambah Film` langsung dari katalog, filter/sort, mode Grid/List, & edit/hapus |
+| `/admin` | ADMIN | Dashboard admin informatif + statistik + aktivitas audit terbaru |
 | `/admin/films` | ADMIN | CRUD katalog, pencarian, form tambah/ubah |
 | `/admin/users` | ADMIN | Daftar pengguna + aktivasi/nonaktivasi USER |
 | `/admin/audit-logs` | ADMIN | Audit log dengan filter aksi/aktor/tanggal + pagination |
 
-Route dijaga di sisi klien: guest diarahkan ke `/login`, USER yang membuka `/admin` dikembalikan ke `/dashboard`, dan ADMIN yang membuka area user diarahkan ke `/admin`.
+Route dijaga di sisi klien sekaligus dimuat secara **code-splitting** (`React.lazy` + `Suspense`): guest diarahkan ke `/login`, USER yang membuka `/admin` dikembalikan ke `/dashboard`, dan ADMIN yang membuka area user diarahkan ke `/admin`. Seluruh tampilan mendukung **Dark Mode & Light Mode** serta responsif untuk desktop, tablet, dan mobile.
 
 ## Modul User
 
@@ -254,10 +272,11 @@ Tabel iterasi awal (`profiles`, `series`, `genres`, `series_genres`, `watchlist`
 - Registrasi: `username` (3–24 huruf kecil/angka/underscore) + password minimal 8 karakter dengan huruf kecil, huruf besar, dan angka.
 - Password di-hash dengan **bcrypt cost 12**; kolom `password_hash` tidak pernah dikembalikan API.
 - Login memakai `users` di PostgreSQL, bukan penyedia identitas eksternal.
-- Pesan gagal login selalu identik: `Username atau password salah` (HTTP 401).
-- Sesi disimpan di tabel `session`; ID sesi diregenerasi saat login dan dihapus saat logout.
+- Pesan gagal login selalu identik: `Username atau password salah` (HTTP 401), dan verifikasi tetap menjalankan `bcrypt` terhadap *dummy hash* saat username tidak ditemukan untuk mencegah *timing-based user enumeration*.
+- Sesi disimpan di tabel `session`; ID sesi diregenerasi saat login dan dihapus saat logout (dengan atribut `clearCookie` yang identik).
 - Cookie `sv_session`: `HttpOnly`, `SameSite=Lax`, `Secure` saat production, idle timeout **30 menit** (rolling).
-- Setiap request pengubah data wajib menyertakan header `X-CSRF-Token` yang cocok dengan token sesi; selain itu ada validasi `Origin`.
+- Setiap request pengubah data wajib menyertakan header `X-CSRF-Token` (diverifikasi dengan `crypto.timingSafeEqual`) serta lolos validasi `Origin` (dengan fallback header `Referer`, wajib disertakan di mode `production`).
+- Di stage produksi (`frontend/nginx.conf`), Nginx menerapkan header `Content-Security-Policy` (termasuk allowlist spesifik Google Fonts), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, dan `X-Permitted-Cross-Domain-Policies: none`.
 
 Endpoint:
 
@@ -281,14 +300,15 @@ Endpoint:
 | PUT | `/api/ratings/:filmId` | Beri/ubah rating 1–5 (login) |
 | DELETE | `/api/ratings/:filmId` | Hapus rating sendiri |
 | GET | `/api/ratings/mine/:filmId` | Rating user untuk film |
-| GET | `/api/playlists` | Watchlist milik user |
+| GET | `/api/playlists` | Watchlist milik user + `film_count`, `series_count`, & hingga 4 `preview_posters` |
 | POST | `/api/playlists` | Buat watchlist |
 | GET | `/api/playlists/:id` | Detail watchlist (pemilik) |
 | PATCH | `/api/playlists/:id` | Ubah watchlist (pemilik) |
 | DELETE | `/api/playlists/:id` | Hapus watchlist (pemilik) |
 | POST | `/api/playlists/:id/items` | Tambah film ke watchlist |
 | DELETE | `/api/playlists/:id/items/:filmId` | Keluarkan film dari watchlist |
-| GET | `/api/me/stats` | Jumlah watchlist, rating, review user |
+| GET | `/api/me/stats` | Jumlah watchlist, judul tersimpan, total durasi, rating, rata-rata skor, & ulasan user |
+| GET | `/api/me/activity` | Aktivitas rating/ulasan terbaru user & 4 genre teratas |
 | GET | `/api/admin/audit-logs` | Audit log (ADMIN): `limit` (maks 100), `offset`, `action`, `actor`, `from`, `to`; response berisi `items`, `total`, `actions` |
 | POST | `/api/admin/films` | Tambah film (ADMIN) |
 | PATCH | `/api/admin/films/:id` | Ubah film (ADMIN) |
@@ -306,7 +326,7 @@ npm run check:user
 Hasil pengujian manual terakhir:
 
 - `check:admin`: **25/25 PASS** — RBAC admin/user, CRUD film + cast/backdrop, rating awal 0, validasi poster privat/HTTP/kutip, aktivasi/nonaktivasi user, pencabutan sesi, pagination/filter audit log.
-- `check:user`: **28/28 PASS** ? login user, rating upsert + hapus, watchlist CRUD + item, IDOR watchlist (403), satu review per user, review ulang setelah dihapus, moderasi admin, statistik user, audit moderasi.
+- `check:user`: **28/28 PASS** — login user, rating upsert + hapus, watchlist CRUD + item, IDOR watchlist (403), satu review per user, review ulang setelah dihapus, moderasi admin, statistik user, audit moderasi.
 
 - Registrasi tanpa CSRF → **403**; token salah → **403**.
 - CSRF token dirotasi setelah login.
