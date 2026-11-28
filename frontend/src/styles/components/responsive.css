@@ -1,0 +1,328 @@
+/* =======================================================
+   MOBILE & TABLET RESPONSIVE POLISH (TOPBAR & HOME)
+   ======================================================= */
+
+html,
+body,
+#root,
+.app-shell {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.topbar-mobile-controls {
+  display: none;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.topbar-mobile-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.topbar-mobile-icon-btn:hover,
+.topbar-mobile-icon-btn.active {
+  border-color: rgba(255, 107, 43, 0.45);
+  background: rgba(255, 107, 43, 0.12);
+  color: var(--accent);
+}
+
+.topbar-mobile-search,
+.topbar-mobile-backdrop {
+  display: none;
+}
+
+@keyframes mobileDrawerSlideIn {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* Light mode overrides for mobile navbar controls */
+html[data-theme='light'] .topbar-mobile-icon-btn {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  color: #334155;
+}
+
+html[data-theme='light'] .topbar-mobile-icon-btn:hover,
+html[data-theme='light'] .topbar-mobile-icon-btn.active {
+  background: rgba(234, 88, 12, 0.1);
+  border-color: rgba(234, 88, 12, 0.35);
+  color: #ea580c;
+}
+
+html[data-theme='light'] .topbar-mobile-drawer {
+  background: #ffffff;
+  border-left-color: #e2e8f0;
+  box-shadow: -16px 0 40px rgba(15, 23, 42, 0.16);
+}
+
+html[data-theme='light'] .topbar-mobile-drawer-head {
+  border-bottom-color: #e2e8f0;
+}
+
+html[data-theme='light'] .topbar-mobile-drawer-head .brand-name {
+  color: #0f172a;
+}
+
+html[data-theme='light'] .topbar-mobile-link {
+  color: #334155;
+  background: transparent;
+}
+
+html[data-theme='light'] .topbar-mobile-link:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+html[data-theme='light'] .topbar-mobile-auth {
+  border-top-color: #e2e8f0;
+}
+
+html[data-theme='light'] .topbar-mobile-auth .button-pill-ghost {
+  background: #f8fafc;
+  border-color: #dbe3ee;
+  color: #0f172a;
+}
+
+/* ── Tablet (769px – 1080px, e.g. iPad Air 820px) ── */
+@media (max-width: 1080px) and (min-width: 769px) {
+  .topbar {
+    flex-wrap: wrap;
+    padding: 0.7rem 1.25rem;
+    gap: 0.65rem 1rem;
+  }
+
+  .topbar-left {
+    width: 100%;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .topbar-nav {
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+  }
+
+  .topbar-right {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .search-pill-container,
+  .search-pill-container:focus-within {
+    flex: 1;
+    width: auto;
+    max-width: 420px;
+  }
+
+  .public-main-content {
+    padding: 1.25rem 1.25rem 3rem;
+  }
+}
+
+/* ── Mobile (<= 768px, e.g. iPhone X / 14 / 15) ── */
+@media (max-width: 768px) {
+  .topbar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0.65rem 1rem;
+    gap: 0;
+  }
+
+  .topbar-left {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .brand {
+    font-size: 1.08rem;
+  }
+
+  .brand-logo-svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .topbar-nav,
+  .topbar-right {
+    display: none !important;
+  }
+
+  .topbar-mobile-controls {
+    display: flex;
+  }
+
+  .topbar-mobile-search {
+    display: block;
+    padding-top: 0.65rem;
+  }
+
+  .search-pill-container--mobile,
+  .search-pill-container--mobile:focus-within {
+    width: 100%;
+    max-width: none;
+    padding: 0.48rem 0.95rem;
+  }
+
+  .topbar-mobile-backdrop {
+    display: flex;
+    justify-content: flex-end;
+    position: fixed;
+    inset: 0;
+    z-index: 150;
+    background: rgba(6, 8, 14, 0.62);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .topbar-mobile-drawer {
+    display: flex;
+    flex-direction: column;
+    width: min(275px, 80vw);
+    height: 100dvh;
+    background: #10131c;
+    border-left: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: -16px 0 44px rgba(0, 0, 0, 0.55);
+    animation: mobileDrawerSlideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    overflow-y: auto;
+  }
+
+  .topbar-mobile-drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.9rem 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .topbar-mobile-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1rem 0.85rem;
+    flex: 1;
+  }
+
+  .topbar-mobile-nav-label {
+    padding: 0 0.7rem 0.25rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #64748b;
+  }
+
+  .topbar-mobile-link {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.75rem;
+    padding: 0.72rem 0.9rem;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #cbd5e1;
+    background: transparent;
+    transition: all 0.15s ease;
+  }
+
+  .topbar-mobile-link:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+  }
+
+  .topbar-mobile-link.active {
+    background: var(--accent-gradient);
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(249, 90, 28, 0.32);
+  }
+
+  .topbar-mobile-auth {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 1rem 0.95rem 1.25rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    margin-top: auto;
+  }
+
+  .topbar-mobile-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 0.68rem 1rem;
+    font-size: 0.88rem;
+  }
+
+  /* Hero section polish on mobile */
+  .hero-section {
+    min-height: 310px;
+    border-radius: 16px;
+    background-position: center;
+  }
+
+  .hero-inner {
+    min-height: 310px;
+    padding: 1.5rem 1.25rem 1.35rem;
+    gap: 1rem;
+  }
+
+  .hero-eyebrow {
+    margin-bottom: 0.55rem;
+  }
+
+  .hero-eyebrow-text {
+    font-size: 0.68rem;
+  }
+
+  .hero-title {
+    font-size: clamp(1.5rem, 6.5vw, 1.95rem);
+    margin-bottom: 0.65rem;
+  }
+
+  .hero-synopsis {
+    font-size: 0.84rem;
+    line-height: 1.55;
+    margin-bottom: 1.15rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .hero-actions {
+    gap: 0.55rem;
+    flex-wrap: wrap;
+  }
+
+  .hero-actions .button-pill,
+  .hero-actions .hero-btn-primary,
+  .hero-actions .hero-btn-secondary {
+    padding: 0.55rem 1.05rem;
+    font-size: 0.82rem;
+  }
+
+  .home-container {
+    gap: 1.65rem;
+  }
+
+  .section-title {
+    font-size: 1.05rem;
+  }
+}
+
