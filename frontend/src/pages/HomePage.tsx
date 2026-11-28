@@ -1312,9 +1312,15 @@ export function HomePage() {
                   <button type="button" onClick={() => handleKindSelect('SERIES')}>Serial</button>
                 </li>
                 <li>
-                  <Link to={user ? (user.role === 'ADMIN' ? '/admin' : '/dashboard') : '/login'}>
-                    {user ? 'Dashboard Saya' : 'Masuk / Daftar'}
-                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSortBy('rating');
+                      document.getElementById('rekomendasi')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                  >
+                    Rating Tertinggi
+                  </button>
                 </li>
               </ul>
             </div>
