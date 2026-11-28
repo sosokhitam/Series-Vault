@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../lib/api';
 import { FALLBACK_POSTER } from '../lib/media';
+import { ConfirmModal } from '../components/ConfirmModal';
 import { CloseIcon, SearchIcon } from '../components/Icons';
 import type { PlaylistSummary } from '../types';
 
@@ -83,6 +84,10 @@ export function PlaylistsPage() {
   const [description, setDescription] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // Delete Confirm Modal
+  const [deleteTarget, setDeleteTarget] = useState<PlaylistSummary | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+
   async function loadPlaylists() {
     setLoading(true);
     setError(null);
@@ -157,19 +162,21 @@ export function PlaylistsPage() {
     }
   }
 
-  async function handleDelete(playlist: PlaylistSummary) {
-    if (!window.confirm(`Hapus watchlist "${playlist.name}"? Semua daftar di dalamnya akan ikut terhapus.`)) {
-      return;
-    }
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setDeleteBusy(true);
     setError(null);
     setNotice(null);
 
     try {
-      await apiFetch(`/playlists/${playlist.id}`, { method: 'DELETE' });
-      setNotice(`Watchlist "${playlist.name}" dihapus.`);
+      await apiFetch(`/playlists/${deleteTarget.id}`, { method: 'DELETE' });
+      setNotice(`Watchlist "${deleteTarget.name}" dihapus.`);
+      setDeleteTarget(null);
       await loadPlaylists();
     } catch (reason: unknown) {
       setError(reason instanceof Error ? reason.message : 'Gagal menghapus watchlist');
+    } finally {
+      setDeleteBusy(false);
     }
   }
 
@@ -392,7 +399,7 @@ export function PlaylistsPage() {
                       <button
                         type="button"
                         className="cin-icon-btn cin-icon-btn--danger"
-                        onClick={() => void handleDelete(playlist)}
+                        onClick={() => setDeleteTarget(playlist)}
                         title="Hapus watchlist"
                         aria-label={`Hapus ${playlist.name}`}
                       >
@@ -506,6 +513,17 @@ export function PlaylistsPage() {
           </div>
         </div>
       ) : null}
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        eyebrow="Hapus Koleksi"
+        title={`Hapus "${deleteTarget?.name ?? ''}"?`}
+        description="Watchlist ini beserta seluruh daftar film di dalamnya akan dihapus permanen."
+        confirmLabel="Ya, Hapus Watchlist"
+        busy={deleteBusy}
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

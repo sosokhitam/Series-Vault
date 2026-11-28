@@ -1115,3 +1115,31 @@ html[data-theme='light'] .cin-picker-added {
 }
 
 
+
+
+/* ── Confirm Modal ── */
+.cin-modal--confirm {
+  max-width: 420px;
+}
+
+.cin-confirm-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #94a3b8;
+  line-height: 1.6;
+}
+
+.cin-btn--danger-solid {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(220, 38, 38, 0.32);
+}
+
+.cin-btn--danger-solid:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(220, 38, 38, 0.44);
+}
+
+html[data-theme='light'] .cin-confirm-desc {
+  color: #475569;
+}

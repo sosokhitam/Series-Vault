@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { apiFetch } from '../lib/api';
 import { FALLBACK_BACKDROP, FALLBACK_POSTER, cssUrl } from '../lib/media';
+import { ConfirmModal } from '../components/ConfirmModal';
 import { CloseIcon, SearchIcon, StarIcon } from '../components/Icons';
 import type { Film } from '../types';
 
@@ -56,6 +57,10 @@ export function PlaylistDetailPage() {
   const [catalogSearch, setCatalogSearch] = useState('');
   const [catalogKind, setCatalogKind] = useState<KindFilter>('ALL');
   const [addingId, setAddingId] = useState<string | null>(null);
+
+  // Delete Confirm Modal
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   async function loadDetail() {
     if (!id) return;
@@ -152,15 +157,18 @@ export function PlaylistDetailPage() {
     }
   }
 
-  async function deletePlaylist() {
+  async function confirmDeletePlaylist() {
     if (!id || !playlist) return;
-    if (!window.confirm(`Hapus watchlist "${playlist.name}"?`)) return;
+    setDeleteBusy(true);
 
     try {
       await apiFetch(`/playlists/${id}`, { method: 'DELETE' });
       navigate('/watchlist');
     } catch (reason: unknown) {
       setError(reason instanceof Error ? reason.message : 'Gagal menghapus watchlist');
+      setShowDeleteConfirm(false);
+    } finally {
+      setDeleteBusy(false);
     }
   }
 
@@ -311,7 +319,7 @@ export function PlaylistDetailPage() {
               <button
                 type="button"
                 className="cin-btn cin-btn--danger-ghost"
-                onClick={() => void deletePlaylist()}
+                onClick={() => setShowDeleteConfirm(true)}
               >
                 Hapus
               </button>
@@ -479,7 +487,7 @@ export function PlaylistDetailPage() {
 
                 <div className="cin-wld-card-actions">
                   <Link
-                    to={`/?q=${encodeURIComponent(film.title)}`}
+                    to={`/?film=${film.id}`}
                     className="cin-mini-btn cin-mini-btn--ghost"
                   >
                     Lihat Detail
@@ -532,7 +540,7 @@ export function PlaylistDetailPage() {
               </div>
               <div className="cin-wld-list-actions">
                 <Link
-                  to={`/?q=${encodeURIComponent(film.title)}`}
+                  to={`/?film=${film.id}`}
                   className="cin-mini-btn cin-mini-btn--ghost"
                 >
                   Detail
@@ -722,6 +730,17 @@ export function PlaylistDetailPage() {
           </div>
         </div>
       ) : null}
+
+      <ConfirmModal
+        open={showDeleteConfirm}
+        eyebrow="Hapus Koleksi"
+        title={`Hapus "${playlist.name}"?`}
+        description="Watchlist ini beserta seluruh daftar film di dalamnya akan dihapus permanen."
+        confirmLabel="Ya, Hapus Watchlist"
+        busy={deleteBusy}
+        onConfirm={() => void confirmDeletePlaylist()}
+        onCancel={() => setShowDeleteConfirm(false)}
+      />
     </div>
   );
 }
