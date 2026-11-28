@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { pool } from '../lib/db.js';
 import { asyncHandler } from '../lib/http.js';
 import { requireAuth } from '../middleware/auth.js';
+import { myCommentListQuerySchema } from '../schemas/user.js';
 
 type UserStatsRow = {
   playlists: number;
@@ -10,6 +11,18 @@ type UserStatsRow = {
   saved_films: number;
   total_duration_minutes: number;
   average_score: number;
+};
+
+type UserCommentRow = {
+  id: string;
+  body: string;
+  film_id: string;
+  film_title: string;
+  film_kind: 'FILM' | 'SERIES';
+  release_year: number | null;
+  poster_url: string | null;
+  score: number | null;
+  created_at: string;
 };
 
 type UserReviewActivityRow = {
@@ -69,6 +82,63 @@ meRouter.get(
         average_score: 0
       }
     );
+  })
+);
+
+meRouter.get(
+  '/comments',
+  asyncHandler(async (req, res) => {
+    const user = req.user;
+
+    if (!user) {
+      return res.status(401).json({ error: 'Belum login' });
+    }
+
+    const parsed = myCommentListQuerySchema.safeParse(req.query);
+
+    if (!parsed.success) {
+      return res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Query tidak valid' });
+    }
+
+    const { q, limit, offset } = parsed.data;
+    const conditions = ['c.user_id = $1'];
+    const params: unknown[] = [user.id];
+
+    if (q) {
+      params.push(`%${q}%`);
+      conditions.push(`(f.title ilike $${params.length} or c.body ilike $${params.length})`);
+    }
+
+    const whereClause = `where ${conditions.join(' and ')}`;
+    const limitIndex = params.length + 1;
+    const offsetIndex = params.length + 2;
+
+    const { rows } = await pool.query<UserCommentRow>(
+      `select c.id, c.body, c.film_id, f.title as film_title, f.kind as film_kind,
+              f.release_year, f.poster_url, r.score, c.created_at
+       from public.comments c
+       join public.films f on f.id = c.film_id
+       left join public.ratings r on r.user_id = c.user_id and r.film_id = c.film_id
+       ${whereClause}
+       order by c.created_at desc
+       limit $${limitIndex} offset $${offsetIndex}`,
+      [...params, limit, offset]
+    );
+
+    const count = await pool.query<{ count: number }>(
+      `select count(*)::int as count
+       from public.comments c
+       join public.films f on f.id = c.film_id
+       ${whereClause}`,
+      params
+    );
+
+    return res.json({
+      items: rows,
+      total: count.rows[0]?.count ?? 0,
+      limit,
+      offset
+    });
   })
 );
 

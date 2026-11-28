@@ -250,7 +250,7 @@ export function UserDashboardPage() {
           </div>
         </article>
 
-        <article className="cin-stat-card">
+        <Link to="/comments" className="cin-stat-card cin-stat-card--interactive">
           <span className="cin-stat-icon cin-stat-icon--comment">
             <svg viewBox="0 0 20 20" fill="currentColor" width="20" height="20" aria-hidden="true">
               <path
@@ -261,11 +261,11 @@ export function UserDashboardPage() {
             </svg>
           </span>
           <div className="cin-stat-body">
-            <strong className="cin-stat-value">{stats ? stats.comments : '—'}</strong>
+            <strong className="cin-stat-value">{stats ? stats.comments : '�?"'}</strong>
             <span className="cin-stat-label">Ulasan</span>
-            <span className="cin-stat-hint">Komentar yang kamu tulis</span>
+            <span className="cin-stat-hint">Klik untuk melihat komentar</span>
           </div>
-        </article>
+        </Link>
       </section>
 
       {/* ── Main 2-Column Dashboard Grid ── */}

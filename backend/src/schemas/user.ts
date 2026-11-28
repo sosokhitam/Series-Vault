@@ -18,6 +18,12 @@ export const commentListQuerySchema = z.object({
   offset: z.coerce.number().int().min(0).default(0)
 });
 
+export const myCommentListQuerySchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(10),
+  offset: z.coerce.number().int().min(0).default(0)
+});
+
 const playlistDescription = z.preprocess(
   (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
   z.string().trim().max(500, 'Deskripsi maksimal 500 karakter').nullable().optional()

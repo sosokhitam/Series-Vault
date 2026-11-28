@@ -14,6 +14,9 @@ const UserDashboardPage = lazy(() =>
 const PlaylistsPage = lazy(() =>
   import('./pages/PlaylistsPage').then((m) => ({ default: m.PlaylistsPage }))
 );
+const UserCommentsPage = lazy(() =>
+  import('./pages/UserCommentsPage').then((m) => ({ default: m.UserCommentsPage }))
+);
 const PlaylistDetailPage = lazy(() =>
   import('./pages/PlaylistDetailPage').then((m) => ({ default: m.PlaylistDetailPage }))
 );
@@ -111,6 +114,7 @@ export default function App() {
           <Route element={<UserLayout />}>
             <Route path="dashboard" element={<UserDashboardPage />} />
             <Route path="watchlist" element={<PlaylistsPage />} />
+            <Route path="comments" element={<UserCommentsPage />} />
             <Route path="watchlist/:id" element={<PlaylistDetailPage />} />
             <Route path="playlists" element={<Navigate to="/watchlist" replace />} />
           </Route>

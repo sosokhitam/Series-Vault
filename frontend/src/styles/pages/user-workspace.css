@@ -1815,3 +1815,17 @@ html[data-theme='light'] .cin-sidebar .brand-name {
   background: var(--accent-gradient);
 }
 
+
+.usr-comment-poster {
+  width: 52px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.usr-comment-year {
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 500;
+}

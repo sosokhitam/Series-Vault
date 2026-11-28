@@ -200,6 +200,7 @@ npm run preview
 | `/dashboard` | USER | Dashboard user: 4 kartu statistik, Watchlist Terbaru, Rekomendasi Populer (+ simpan cepat), Aktivitas Terbaru, & grafik Selera Genre |
 | `/watchlist` | USER | Daftar watchlist berkolase 1–4 poster, pencarian/urutkan, modal buat/edit, template cepat, & modal konfirmasi hapus |
 | `/watchlist/:id` | USER | Header sinematik blur, modal `+ Tambah Film` langsung dari katalog, filter/sort, mode Grid/List, & edit/hapus |
+| `/comments` | USER | Komentar Saya: daftar review milik sendiri, pencarian, pagination, dan hapus dengan konfirmasi |
 | `/admin` | ADMIN | Dashboard admin informatif + statistik + aktivitas audit terbaru |
 | `/admin/films` | ADMIN | CRUD katalog, pencarian, form tambah/ubah |
 | `/admin/comments` | ADMIN | Moderasi komentar: cari berdasarkan username/film/isi, lihat rating, dan hapus dengan konfirmasi |
@@ -311,6 +312,7 @@ Endpoint:
 | DELETE | `/api/playlists/:id` | Hapus watchlist (pemilik) |
 | POST | `/api/playlists/:id/items` | Tambah film ke watchlist |
 | DELETE | `/api/playlists/:id/items/:filmId` | Keluarkan film dari watchlist |
+| GET | `/api/me/comments` | Komentar milik user saat ini saja (`q`, `limit`, `offset`) |
 | GET | `/api/me/stats` | Jumlah watchlist, judul tersimpan, total durasi, rating, rata-rata skor, & ulasan user |
 | GET | `/api/me/activity` | Aktivitas rating/ulasan terbaru user & 4 genre teratas |
 | GET | `/api/admin/audit-logs` | Audit log (ADMIN): `limit` (maks 100), `offset`, `action`, `actor`, `from`, `to`; response berisi `items`, `total`, `actions` |
