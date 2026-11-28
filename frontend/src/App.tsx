@@ -1,25 +1,43 @@
+import { Suspense, lazy } from 'react';
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
 import { AdminLayout } from './layouts/AdminLayout';
 import { PublicLayout } from './layouts/PublicLayout';
 import { UserLayout } from './layouts/UserLayout';
-import { AdminAuditLogsPage } from './pages/AdminAuditLogsPage';
-import { AdminDashboardPage } from './pages/AdminDashboardPage';
-import { AdminFilmsPage } from './pages/AdminFilmsPage';
-import { AdminUsersPage } from './pages/AdminUsersPage';
-import { HomePage } from './pages/HomePage';
-import { LoginPage } from './pages/LoginPage';
-import { NotFoundPage } from './pages/NotFoundPage';
-import { PlaylistDetailPage } from './pages/PlaylistDetailPage';
-import { PlaylistsPage } from './pages/PlaylistsPage';
-import { RegisterPage } from './pages/RegisterPage';
-import { UserDashboardPage } from './pages/UserDashboardPage';
 
-function LoadingScreen() {
+const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })));
+const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
+const RegisterPage = lazy(() => import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage })));
+const UserDashboardPage = lazy(() =>
+  import('./pages/UserDashboardPage').then((m) => ({ default: m.UserDashboardPage }))
+);
+const PlaylistsPage = lazy(() =>
+  import('./pages/PlaylistsPage').then((m) => ({ default: m.PlaylistsPage }))
+);
+const PlaylistDetailPage = lazy(() =>
+  import('./pages/PlaylistDetailPage').then((m) => ({ default: m.PlaylistDetailPage }))
+);
+const AdminDashboardPage = lazy(() =>
+  import('./pages/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
+);
+const AdminFilmsPage = lazy(() =>
+  import('./pages/AdminFilmsPage').then((m) => ({ default: m.AdminFilmsPage }))
+);
+const AdminUsersPage = lazy(() =>
+  import('./pages/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage }))
+);
+const AdminAuditLogsPage = lazy(() =>
+  import('./pages/AdminAuditLogsPage').then((m) => ({ default: m.AdminAuditLogsPage }))
+);
+const NotFoundPage = lazy(() =>
+  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
+);
+
+function LoadingScreen({ label = 'Memuat sesi...' }: { label?: string }) {
   return (
     <div className="loading-screen">
       <span className="spinner" />
-      <span>Memuat sesi...</span>
+      <span>{label}</span>
     </div>
   );
 }
@@ -76,34 +94,36 @@ function RequireAdmin() {
 
 export default function App() {
   return (
-    <Routes>
-      <Route element={<PublicLayout />}>
-        <Route index element={<HomePage />} />
-        <Route element={<PublicOnly />}>
-          <Route path="login" element={<LoginPage />} />
-          <Route path="register" element={<RegisterPage />} />
+    <Suspense fallback={<LoadingScreen label="Memuat halaman..." />}>
+      <Routes>
+        <Route element={<PublicLayout />}>
+          <Route index element={<HomePage />} />
+          <Route element={<PublicOnly />}>
+            <Route path="login" element={<LoginPage />} />
+            <Route path="register" element={<RegisterPage />} />
+          </Route>
         </Route>
-      </Route>
 
-      <Route element={<RequireUser />}>
-        <Route element={<UserLayout />}>
-          <Route path="dashboard" element={<UserDashboardPage />} />
-          <Route path="watchlist" element={<PlaylistsPage />} />
-          <Route path="watchlist/:id" element={<PlaylistDetailPage />} />
-          <Route path="playlists" element={<Navigate to="/watchlist" replace />} />
+        <Route element={<RequireUser />}>
+          <Route element={<UserLayout />}>
+            <Route path="dashboard" element={<UserDashboardPage />} />
+            <Route path="watchlist" element={<PlaylistsPage />} />
+            <Route path="watchlist/:id" element={<PlaylistDetailPage />} />
+            <Route path="playlists" element={<Navigate to="/watchlist" replace />} />
+          </Route>
         </Route>
-      </Route>
 
-      <Route element={<RequireAdmin />}>
-        <Route element={<AdminLayout />}>
-          <Route path="admin" element={<AdminDashboardPage />} />
-          <Route path="admin/films" element={<AdminFilmsPage />} />
-          <Route path="admin/users" element={<AdminUsersPage />} />
-          <Route path="admin/audit-logs" element={<AdminAuditLogsPage />} />
+        <Route element={<RequireAdmin />}>
+          <Route element={<AdminLayout />}>
+            <Route path="admin" element={<AdminDashboardPage />} />
+            <Route path="admin/films" element={<AdminFilmsPage />} />
+            <Route path="admin/users" element={<AdminUsersPage />} />
+            <Route path="admin/audit-logs" element={<AdminAuditLogsPage />} />
+          </Route>
         </Route>
-      </Route>
 
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </Suspense>
   );
 }
