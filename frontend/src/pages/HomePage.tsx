@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
@@ -90,11 +90,25 @@ export function HomePage() {
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [reviewScore, setReviewScore] = useState(0);
   const [reviewText, setReviewText] = useState('');
+  const [sortBy, setSortBy] = useState<'newest' | 'rating' | 'year' | 'title'>('newest');
   const carouselRef = useRef<HTMLDivElement>(null);
 
   const searchQuery = searchParams.get('q') || '';
   const activeCategory = searchParams.get('category') || '';
+  const activeGenreParam = searchParams.get('genre') || '';
   const filmParam = searchParams.get('film') || '';
+
+  const activeKind: 'ALL' | 'FILM' | 'SERIES' =
+    activeCategory.toLowerCase() === 'film'
+      ? 'FILM'
+      : activeCategory.toLowerCase() === 'serial'
+        ? 'SERIES'
+        : 'ALL';
+
+  // Support legacy ?category=<Genre> links alongside ?genre=<Genre>
+  const activeGenre =
+    activeGenreParam ||
+    (activeCategory && activeKind === 'ALL' ? activeCategory : '');
 
   function closeMovieModal() {
     setSelectedMovie(null);
@@ -249,15 +263,40 @@ export function HomePage() {
     return Array.from(map.values()).slice(0, 8);
   }, [films]);
 
+  const availableGenres = useMemo(() => {
+    const counts = new Map<string, { label: string; count: number }>();
+
+    for (const film of films) {
+      if (activeKind !== 'ALL' && film.kind !== activeKind) continue;
+      for (const genre of splitGenres(film.genre)) {
+        const key = genre.toLowerCase();
+        // Exclude 'film'/'serial' labels from genre chips since Type filter handles them
+        if (key === 'film' || key === 'serial' || key === 'series') continue;
+        const existing = counts.get(key);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          counts.set(key, { label: genre, count: 1 });
+        }
+      }
+    }
+
+    return Array.from(counts.values()).sort(
+      (a, b) => b.count - a.count || a.label.localeCompare(b.label)
+    );
+  }, [films, activeKind]);
+
   const filteredMovies = useMemo(() => {
     let result = films;
 
-    if (activeCategory) {
-      const target = activeCategory.toLowerCase();
-      result = result.filter(
-        (film) =>
-          kindLabel(film.kind).toLowerCase() === target ||
-          splitGenres(film.genre).some((genre) => genre.toLowerCase() === target)
+    if (activeKind !== 'ALL') {
+      result = result.filter((film) => film.kind === activeKind);
+    }
+
+    if (activeGenre) {
+      const target = activeGenre.toLowerCase();
+      result = result.filter((film) =>
+        splitGenres(film.genre).some((genre) => genre.toLowerCase() === target)
       );
     }
 
@@ -268,28 +307,71 @@ export function HomePage() {
           film.title.toLowerCase().includes(query) ||
           (film.synopsis ?? '').toLowerCase().includes(query) ||
           (film.director ?? '').toLowerCase().includes(query) ||
+          (film.cast_members ?? '').toLowerCase().includes(query) ||
           splitGenres(film.genre).some((genre) => genre.toLowerCase().includes(query))
       );
     }
 
-    return result;
-  }, [films, activeCategory, searchQuery]);
-
-  function handleCategoryClick(matchKey: string) {
-    const nextParams = new URLSearchParams(searchParams);
-
-    if (activeCategory.toLowerCase() === matchKey.toLowerCase()) {
-      nextParams.delete('category');
-    } else {
-      nextParams.set('category', matchKey);
+    if (sortBy === 'rating') {
+      return [...result].sort(
+        (a, b) => b.average_rating - a.average_rating || b.rating_count - a.rating_count
+      );
+    }
+    if (sortBy === 'year') {
+      return [...result].sort((a, b) => (b.release_year ?? 0) - (a.release_year ?? 0));
+    }
+    if (sortBy === 'title') {
+      return [...result].sort((a, b) => a.title.localeCompare(b.title));
     }
 
+    return result;
+  }, [films, activeKind, activeGenre, searchQuery, sortBy]);
+
+  function handleKindSelect(kind: 'ALL' | 'FILM' | 'SERIES') {
+    const nextParams = new URLSearchParams(searchParams);
+    if (kind === 'ALL') {
+      if (activeKind !== 'ALL') {
+        nextParams.delete('category');
+      }
+    } else {
+      nextParams.set('category', kind === 'FILM' ? 'Film' : 'Serial');
+    }
     setSearchParams(nextParams);
   }
 
+  function handleGenreSelect(genreName: string) {
+    const nextParams = new URLSearchParams(searchParams);
+    if (activeCategory && activeKind === 'ALL') {
+      nextParams.delete('category');
+    }
+    if (!genreName || activeGenre.toLowerCase() === genreName.toLowerCase()) {
+      nextParams.delete('genre');
+    } else {
+      nextParams.set('genre', genreName);
+    }
+    setSearchParams(nextParams);
+  }
+
+  function handleCategoryClick(matchKey: string) {
+    const lower = matchKey.toLowerCase();
+    if (lower === 'film') {
+      handleKindSelect(activeKind === 'FILM' ? 'ALL' : 'FILM');
+      return;
+    }
+    if (lower === 'serial') {
+      handleKindSelect(activeKind === 'SERIES' ? 'ALL' : 'SERIES');
+      return;
+    }
+    handleGenreSelect(matchKey);
+  }
+
   function clearFilters() {
+    setSortBy('newest');
     setSearchParams(new URLSearchParams());
   }
+
+  const hasActiveFilter =
+    activeKind !== 'ALL' || Boolean(activeGenre) || Boolean(searchQuery) || sortBy !== 'newest';
 
   function scrollCarousel(direction: 'left' | 'right') {
     if (!carouselRef.current) return;
@@ -663,26 +745,88 @@ export function HomePage() {
         </div>
       </section>
 
-      {(activeCategory || searchQuery) && (
-        <div className="filter-status-bar">
-          <span>
-            Menampilkan hasil untuk:
-            {activeCategory && <strong className="filter-tag">{activeCategory}</strong>}
-            {searchQuery && <strong className="filter-tag">"{searchQuery}"</strong>}
-            ({filteredMovies.length} judul ditemukan)
-          </span>
-          <button type="button" onClick={clearFilters} className="clear-filter-btn">
-            Reset Filter
-          </button>
+      {/* ── Combined Filter Bar: Type + Dynamic Genre Chips + Sort ── */}
+      <section className="home-filter-bar" aria-label="Filter dan urutkan katalog">
+        <div className="home-filter-top">
+          <div className="home-type-pills" role="group" aria-label="Filter tipe tontonan">
+            <button
+              type="button"
+              className={`home-type-pill ${activeKind === 'ALL' ? 'active' : ''}`}
+              onClick={() => handleKindSelect('ALL')}
+            >
+              Semua
+            </button>
+            <button
+              type="button"
+              className={`home-type-pill ${activeKind === 'FILM' ? 'active' : ''}`}
+              onClick={() => handleKindSelect('FILM')}
+            >
+              Film
+            </button>
+            <button
+              type="button"
+              className={`home-type-pill ${activeKind === 'SERIES' ? 'active' : ''}`}
+              onClick={() => handleKindSelect('SERIES')}
+            >
+              Serial
+            </button>
+          </div>
+
+          <div className="home-filter-controls">
+            <span className="home-filter-count">
+              {filteredMovies.length} judul
+            </span>
+            <select
+              className="home-sort-select"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as 'newest' | 'rating' | 'year' | 'title')}
+              aria-label="Urutkan katalog"
+            >
+              <option value="newest">Terbaru</option>
+              <option value="rating">Rating Tertinggi</option>
+              <option value="year">Tahun Rilis</option>
+              <option value="title">Judul A–Z</option>
+            </select>
+            {hasActiveFilter ? (
+              <button type="button" onClick={clearFilters} className="clear-filter-btn">
+                Reset
+              </button>
+            ) : null}
+          </div>
         </div>
-      )}
+
+        {availableGenres.length > 0 ? (
+          <div className="home-genre-chips" role="group" aria-label="Filter genre">
+            <button
+              type="button"
+              className={`home-genre-chip ${!activeGenre ? 'active' : ''}`}
+              onClick={() => handleGenreSelect('')}
+            >
+              Semua Genre
+            </button>
+            {availableGenres.map((genre) => (
+              <button
+                key={genre.label}
+                type="button"
+                className={`home-genre-chip ${
+                  activeGenre.toLowerCase() === genre.label.toLowerCase() ? 'active' : ''
+                }`}
+                onClick={() => handleGenreSelect(genre.label)}
+              >
+                <span>{genre.label}</span>
+                <span className="home-genre-chip-count">{genre.count}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </section>
 
       <section id="rekomendasi" className="movie-section">
         <div className="section-header">
           <div className="section-title-box">
             <span className="section-accent-bar" />
             <h2 className="section-title">
-              {activeCategory || searchQuery ? 'Hasil Pencarian' : 'Katalog Terbaru'}
+              {hasActiveFilter ? 'Hasil Filter Katalog' : 'Katalog Terbaru'}
             </h2>
           </div>
           <button
