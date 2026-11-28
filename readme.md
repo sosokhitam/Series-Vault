@@ -4,6 +4,8 @@ Tugas Besar Mata Kuliah Keamanan Perangkat Lunak — Program Studi Teknik Inform
 
 Aplikasi web katalog film & serial dengan autentikasi mandiri, pemisahan role Admin/User, katalog publik, watchlist pribadi, rating, dan review.
 
+> Baru pertama kali menjalankan project? Ikuti panduan langkah demi langkah yang lebih ramah pemula di **[PANDUAN-SETUP.md](PANDUAN-SETUP.md)**.
+
 ## Anggota Kelompok
 
 1. Agus Subekti — 123140104
