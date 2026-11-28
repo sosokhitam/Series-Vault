@@ -5,12 +5,17 @@ import { writeAudit } from '../lib/audit.js';
 import { pool } from '../lib/db.js';
 import { asyncHandler } from '../lib/http.js';
 import { hashPassword, verifyPassword } from '../lib/password.js';
-import { SESSION_COOKIE } from '../lib/session.js';
+import { SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from '../lib/session.js';
 import { requireAuth } from '../middleware/auth.js';
 import { rotateCsrf } from '../middleware/csrf.js';
 import { loginSchema, registerSchema } from '../schemas/auth.js';
 
 export const authRouter = Router();
+
+// Precomputed valid bcrypt cost-12 hash used when username is not found
+// to equalize login response timing and prevent user enumeration.
+const DUMMY_PASSWORD_HASH =
+  '$2b$12$C6UzMDM.H6dfI/f/IKxGhu6/8t0nY9e9m8gT7G9mN3p6y4n1s8u2a';
 
 type UserRow = {
   id: string;
@@ -153,7 +158,10 @@ authRouter.post(
     );
 
     const user = rows[0];
-    const validPassword = user ? await verifyPassword(password, user.password_hash) : false;
+    const validPassword = await verifyPassword(
+      password,
+      user ? user.password_hash : DUMMY_PASSWORD_HASH
+    );
 
     if (!user || !validPassword) {
       await writeAudit({
@@ -211,7 +219,7 @@ authRouter.post(
     }
 
     await destroySession(req);
-    res.clearCookie(SESSION_COOKIE, { path: '/' });
+    res.clearCookie(SESSION_COOKIE, SESSION_COOKIE_OPTIONS);
     return res.status(204).end();
   })
 );

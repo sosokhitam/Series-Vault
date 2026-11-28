@@ -7,6 +7,12 @@ const PgStore = connectPgSimple(session);
 
 export const SESSION_COOKIE = 'sv_session';
 export const SESSION_MAX_AGE_MS = 30 * 60 * 1000;
+export const SESSION_COOKIE_OPTIONS = {
+  httpOnly: true,
+  sameSite: 'lax' as const,
+  secure: env.COOKIE_SECURE,
+  path: '/'
+};
 
 export const sessionMiddleware = session({
   store: new PgStore({
@@ -21,10 +27,7 @@ export const sessionMiddleware = session({
   saveUninitialized: false,
   rolling: true,
   cookie: {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: env.COOKIE_SECURE,
-    maxAge: SESSION_MAX_AGE_MS,
-    path: '/'
+    ...SESSION_COOKIE_OPTIONS,
+    maxAge: SESSION_MAX_AGE_MS
   }
 });
