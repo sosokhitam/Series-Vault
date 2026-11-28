@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext';
 import { ApiError, apiFetch } from '../lib/api';
 import {
   ArrowRightIcon,
+  BrandLogoIcon,
   ChevronRightIcon,
   ClapperboardIcon,
   CloseIcon,
@@ -941,7 +942,19 @@ export function HomePage() {
 
         <div className="categories-grid">
           {categories.map((category) => {
-            const isSelected = activeCategory.toLowerCase() === category.matchKey.toLowerCase();
+            const lower = category.matchKey.toLowerCase();
+            const isSelected =
+              (lower === 'film' && activeKind === 'FILM') ||
+              (lower === 'serial' && activeKind === 'SERIES') ||
+              (lower !== 'film' && lower !== 'serial' && activeGenre.toLowerCase() === lower);
+
+            const matchCount = films.filter((film) =>
+              lower === 'film'
+                ? film.kind === 'FILM'
+                : lower === 'serial'
+                  ? film.kind === 'SERIES'
+                  : splitGenres(film.genre).some((g) => g.toLowerCase() === lower)
+            ).length;
 
             return (
               <button
@@ -952,7 +965,10 @@ export function HomePage() {
                 aria-pressed={isSelected}
               >
                 <div className="category-icon-wrapper">{renderCategoryIcon(category.icon)}</div>
-                <span className="category-label">{category.name}</span>
+                <div className="category-text-wrap">
+                  <span className="category-label">{category.name}</span>
+                  <span className="category-count">{matchCount} judul</span>
+                </div>
               </button>
             );
           })}
@@ -1260,38 +1276,106 @@ export function HomePage() {
       ) : null}
 
       <footer className="home-system-footer">
-        <details className="system-details-accordion">
-          <summary className="system-details-summary">
-            <span className="system-indicator-dot" />
-            <span>Spesifikasi &amp; Keamanan Sistem SeriesVault</span>
-            <span className="system-details-arrow">v</span>
-          </summary>
-          <div className="system-details-content">
-            <div className="system-spec-grid">
-              <div className="spec-item">
-                <span className="spec-label">Role Akses</span>
-                <strong className="spec-value">Admin &amp; User RBAC</strong>
-              </div>
-              <div className="spec-item">
-                <span className="spec-label">Database</span>
-                <strong className="spec-value">PostgreSQL Supabase</strong>
-              </div>
-              <div className="spec-item">
-                <span className="spec-label">Hash Password</span>
-                <strong className="spec-value">bcrypt cost 12</strong>
-              </div>
-              <div className="spec-item">
-                <span className="spec-label">Sesi &amp; CSRF</span>
-                <strong className="spec-value">HttpOnly Cookie + Session Token</strong>
+        <div className="home-footer-card">
+          <div className="home-footer-grid">
+            {/* Brand & Description */}
+            <div className="home-footer-brand-col">
+              <Link to="/" className="brand home-footer-brand" onClick={clearFilters}>
+                <BrandLogoIcon className="brand-logo-svg" />
+                <span className="brand-name">
+                  Series<span className="brand-name-accent">Vault</span>
+                </span>
+              </Link>
+              <p className="home-footer-tagline">
+                Katalog film dan serial terkurasi untuk menyusun watchlist pribadi, memberi rating,
+                serta berbagi ulasan tontonan favoritmu.
+              </p>
+              <div className="home-footer-pill-row">
+                <span className="home-footer-stat-pill">
+                  <span className="system-indicator-dot" aria-hidden="true" />
+                  {films.length} Judul di Katalog
+                </span>
               </div>
             </div>
-            <p className="system-status-note">
-              {user
-                ? `Masuk sebagai ${user.username} (${user.role === 'ADMIN' ? 'Administrator' : 'User'}).`
-                : 'Login untuk memberi rating dan menyimpan watchlist pribadi.'}
-            </p>
+
+            {/* Quick Navigation */}
+            <div className="home-footer-col">
+              <h3 className="home-footer-heading">Eksplorasi</h3>
+              <ul className="home-footer-links">
+                <li>
+                  <button type="button" onClick={clearFilters}>Semua Katalog</button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => handleKindSelect('FILM')}>Film</button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => handleKindSelect('SERIES')}>Serial</button>
+                </li>
+                <li>
+                  <Link to={user ? (user.role === 'ADMIN' ? '/admin' : '/dashboard') : '/login'}>
+                    {user ? 'Dashboard Saya' : 'Masuk / Daftar'}
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Popular Genres */}
+            <div className="home-footer-col">
+              <h3 className="home-footer-heading">Genre Populer</h3>
+              <ul className="home-footer-links">
+                {availableGenres.slice(0, 4).map((genre) => (
+                  <li key={genre.label}>
+                    <button type="button" onClick={() => handleGenreSelect(genre.label)}>
+                      {genre.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Account & Security */}
+            <div className="home-footer-col">
+              <h3 className="home-footer-heading">Status &amp; Keamanan</h3>
+              <p className="home-footer-status">
+                {user
+                  ? `Masuk sebagai ${user.username} (${user.role === 'ADMIN' ? 'Administrator' : 'User'}).`
+                  : 'Masuk untuk menyimpan watchlist pribadi dan memberi rating.'}
+              </p>
+              <details className="system-details-accordion">
+                <summary className="system-details-summary">
+                  <span className="system-indicator-dot" />
+                  <span>Spesifikasi Sistem</span>
+                  <span className="system-details-arrow">▾</span>
+                </summary>
+                <div className="system-details-content">
+                  <div className="system-spec-grid system-spec-grid--compact">
+                    <div className="spec-item">
+                      <span className="spec-label">Akses</span>
+                      <strong className="spec-value">RBAC Admin &amp; User</strong>
+                    </div>
+                    <div className="spec-item">
+                      <span className="spec-label">Database</span>
+                      <strong className="spec-value">PostgreSQL</strong>
+                    </div>
+                    <div className="spec-item">
+                      <span className="spec-label">Password</span>
+                      <strong className="spec-value">bcrypt cost 12</strong>
+                    </div>
+                    <div className="spec-item">
+                      <span className="spec-label">Proteksi</span>
+                      <strong className="spec-value">HttpOnly + CSRF</strong>
+                    </div>
+                  </div>
+                </div>
+              </details>
+            </div>
           </div>
-        </details>
+
+          <div className="home-footer-bottom">
+            <span>© {new Date().getFullYear()} SeriesVault · Katalog Metadata Film &amp; Serial</span>
+            <span>Tanpa streaming · Fokus katalog &amp; watchlist pribadi</span>
+          </div>
+        </div>
       </footer>
     </div>
   );
