@@ -752,9 +752,6 @@ export function HomePage() {
           </div>
 
           <div className="home-filter-controls">
-            <span className="home-filter-count">
-              {filteredMovies.length} judul
-            </span>
             <select
               className="home-sort-select"
               value={selectedGenreLabel}

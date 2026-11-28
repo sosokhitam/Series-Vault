@@ -821,12 +821,6 @@
   flex-wrap: wrap;
 }
 
-.home-filter-count {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #94a3b8;
-}
-
 .home-sort-select {
   padding: 0.46rem 0.85rem;
   border-radius: 10px;

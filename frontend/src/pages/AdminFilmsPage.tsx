@@ -398,17 +398,17 @@ export function AdminFilmsPage() {
             <tbody>
               {films.map((film) => (
                 <tr key={film.id}>
-                  <td>
+                  <td data-label="Judul">
                     <div className="table-title">{film.title}</div>
                     <div className="table-sub">
                       {film.kind === 'SERIES' ? 'Serial' : 'Film'}
                       {film.release_year ? ` · ${film.release_year}` : ''}
                     </div>
                   </td>
-                  <td>{film.genre ?? '—'}</td>
-                  <td>{film.duration_minutes ? `${film.duration_minutes} mnt` : '—'}</td>
-                  <td>{film.director ?? '—'}</td>
-                  <td>
+                  <td data-label="Genre">{film.genre ?? '—'}</td>
+                  <td data-label="Durasi">{film.duration_minutes ? `${film.duration_minutes} mnt` : '—'}</td>
+                  <td data-label="Sutradara">{film.director ?? '—'}</td>
+                  <td data-label="Poster">
                     {film.poster_url ? (
                       <a
                         href={film.poster_url}
@@ -422,7 +422,7 @@ export function AdminFilmsPage() {
                       '—'
                     )}
                   </td>
-                  <td>
+                  <td data-label="Aksi">
                     <div className="actions">
                       <button
                         type="button"

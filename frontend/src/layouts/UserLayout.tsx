@@ -41,7 +41,7 @@ export function UserLayout() {
         <div className="cin-sidebar-group">
           <span className="cin-sidebar-label">Menu Utama</span>
           <nav className="cin-sidebar-nav" aria-label="Navigasi Dashboard">
-            <NavLink to="/dashboard" className={sidebarLinkClass} end>
+            <NavLink to="/dashboard" className={sidebarLinkClass} end aria-label="Dashboard" title="Dashboard">
               <span className="cin-nav-icon">
                 <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18" aria-hidden="true">
                   <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7A1 1 0 003 11h1v6a1 1 0 001 1h4v-4h2v4h4a1 1 0 001-1v-6h1a1 1 0 00.707-1.707l-7-7z" />
@@ -50,7 +50,7 @@ export function UserLayout() {
               <span>Dashboard</span>
             </NavLink>
 
-            <NavLink to="/watchlist" className={sidebarLinkClass}>
+            <NavLink to="/watchlist" className={sidebarLinkClass} aria-label="Watchlist Saya" title="Watchlist Saya">
               <span className="cin-nav-icon">
                 <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18" aria-hidden="true">
                   <path d="M5 4a2 2 0 012-2h6a2 2 0 012 2v14l-5-2.5L5 18V4z" />
@@ -59,7 +59,7 @@ export function UserLayout() {
               <span>Watchlist Saya</span>
             </NavLink>
 
-            <NavLink to="/comments" className={sidebarLinkClass}>
+            <NavLink to="/comments" className={sidebarLinkClass} aria-label="Komentar Saya" title="Komentar Saya">
               <span className="cin-nav-icon">
                 <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18" aria-hidden="true">
                   <path d="M3 4h14a2 2 0 012 2v8a2 2 0 01-2 2H9l-4.5 3v-3H3a2 2 0 01-2-2V6a2 2 0 012-2z" />

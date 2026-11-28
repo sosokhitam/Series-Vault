@@ -127,26 +127,26 @@ export function AdminUsersPage() {
                 const isSelf = item.id === currentUser?.id;
                 return (
                   <tr key={item.id}>
-                    <td>
+                    <td data-label="Username">
                       <div className="table-title">
                         {item.username}
                         {isSelf ? <span className="table-sub"> (Anda)</span> : null}
                       </div>
                     </td>
-                    <td>
+                    <td data-label="Role">
                       <span className={item.role === 'ADMIN' ? 'chip admin' : 'chip'}>
                         {item.role}
                       </span>
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <span className={item.is_active ? 'chip good' : 'chip danger'}>
                         {item.is_active ? 'Aktif' : 'Nonaktif'}
                       </span>
                     </td>
-                    <td className="table-mono">
+                    <td className="table-mono" data-label="Dibuat">
                       {new Date(item.created_at).toLocaleDateString('id-ID')}
                     </td>
-                    <td>
+                    <td data-label="Aksi">
                       {item.role === 'USER' ? (
                         <button
                           type="button"

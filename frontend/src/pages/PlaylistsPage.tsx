@@ -4,17 +4,11 @@ import { Link } from 'react-router-dom';
 import { apiFetch } from '../lib/api';
 import { FALLBACK_POSTER } from '../lib/media';
 import { ConfirmModal } from '../components/ConfirmModal';
-import { CloseIcon, SearchIcon } from '../components/Icons';
+import { CloseIcon, SearchIcon, StarIcon } from '../components/Icons';
+import { useFilmSearch } from '../hooks/useFilmSearch';
 import type { PlaylistSummary } from '../types';
 
 type SortOption = 'updated' | 'items' | 'name';
-
-const QUICK_TEMPLATES = [
-  { name: 'Tonton Akhir Pekan', description: 'Daftar film & serial santai untuk maraton akhir pekan.' },
-  { name: 'Favorit Sepanjang Masa', description: 'Koleksi tontonan terbaik yang layak ditonton ulang.' },
-  { name: 'Serial On-Going', description: 'Serial yang sedang diikuti saat ini.' },
-  { name: 'Sci-Fi & Thriller', description: 'Tontonan penuh misteri, aksi, dan fiksi ilmiah.' }
-];
 
 function formatUpdatedDate(value: string) {
   return new Date(value).toLocaleDateString('id-ID', {
@@ -74,7 +68,17 @@ export function PlaylistsPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   // Filter & Sort
-  const [search, setSearch] = useState('');
+  const {
+    query: search,
+    setQuery: setSearch,
+    results: filmResults,
+    loading: filmSearchLoading,
+    attempted: filmSearchAttempted,
+    error: filmSearchError,
+    fuzzy: filmSearchFuzzy,
+    submit: submitFilmSearch,
+    reset: resetSearch
+  } = useFilmSearch(20);
   const [sortBy, setSortBy] = useState<SortOption>('updated');
 
   // Create / Edit Modal
@@ -106,10 +110,10 @@ export function PlaylistsPage() {
     void loadPlaylists();
   }, []);
 
-  function openCreateModal(preset?: { name: string; description: string }) {
+  function openCreateModal() {
     setEditingPlaylist(null);
-    setName(preset?.name ?? '');
-    setDescription(preset?.description ?? '');
+    setName('');
+    setDescription('');
     setError(null);
     setModalMode('create');
   }
@@ -254,14 +258,20 @@ export function PlaylistsPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari nama atau deskripsi watchlist..."
-              aria-label="Cari watchlist"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  submitFilmSearch();
+                }
+              }}
+              placeholder="Cari film atau watchlist..."
+              aria-label="Cari film atau watchlist"
             />
             {search ? (
               <button
                 type="button"
                 className="cin-search-clear"
-                onClick={() => setSearch('')}
+                onClick={resetSearch}
                 aria-label="Hapus pencarian"
               >
                 <CloseIcon width={13} height={13} />
@@ -288,6 +298,54 @@ export function PlaylistsPage() {
       ) : null}
 
       {/* ── Content ── */}
+      {search.trim().length >= 2 ? (
+        <section className="cin-film-search">
+          <div className="cin-section-header">
+            <div className="cin-section-title-wrap">
+              <span className="cin-section-bar" aria-hidden="true" />
+              <h2 className="cin-section-title">Film yang cocok</h2>
+            </div>
+            {filmSearchFuzzy ? <span className="cin-toolbar-meta">Mungkin maksud Anda</span> : null}
+          </div>
+
+          {filmSearchError ? (
+            <p className="alert alert-error">{filmSearchError}</p>
+          ) : filmSearchLoading || !filmSearchAttempted ? (
+            <p className="muted">Mencari film...</p>
+          ) : (filmResults ?? []).length === 0 ? (
+            <p className="muted">Tidak ada film yang cocok dengan kata kunci ini.</p>
+          ) : (
+            <div className="cin-rec-grid">
+              {(filmResults ?? []).slice(0, 6).map((film) => (
+                <Link key={film.id} to={`/?film=${film.id}`} className="cin-rec-card cin-film-result">
+                  <img
+                    className="cin-rec-poster"
+                    src={film.poster_url || FALLBACK_POSTER}
+                    alt=""
+                    loading="lazy"
+                    onError={(event) => {
+                      event.currentTarget.src = FALLBACK_POSTER;
+                    }}
+                  />
+                  <div className="cin-rec-info">
+                    <div className="cin-rec-meta">
+                      <span className="cin-pill-tag">{film.kind === 'SERIES' ? 'Serial' : 'Film'}</span>
+                      {film.release_year ? <span>{film.release_year}</span> : null}
+                      <span className="cin-rec-rating">
+                        <StarIcon width={12} height={12} />
+                        {film.average_rating.toFixed(1)}
+                      </span>
+                    </div>
+                    <h3 className="cin-rec-title" title={film.title}>{film.title}</h3>
+                    <p className="cin-rec-genre">{film.genre || 'Tanpa genre'}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      ) : null}
+
       {loading ? (
         <div className="cin-wl-grid">
           {Array.from({ length: 3 }).map((_, i) => (
@@ -307,8 +365,7 @@ export function PlaylistsPage() {
           </div>
           <h2>Belum ada watchlist</h2>
           <p>
-            Buat watchlist pertamamu untuk mengelompokkan film dan serial yang ingin ditonton,
-            atau pilih salah satu ide cepat di bawah ini.
+            Buat watchlist pertamamu untuk mengelompokkan film dan serial yang ingin ditonton.
           </p>
 
           <button
@@ -319,27 +376,12 @@ export function PlaylistsPage() {
             + Buat Watchlist Baru
           </button>
 
-          <div className="cin-template-section">
-            <span className="cin-template-label">Atau mulai cepat dengan template:</span>
-            <div className="cin-template-chips">
-              {QUICK_TEMPLATES.map((tpl) => (
-                <button
-                  key={tpl.name}
-                  type="button"
-                  className="cin-template-chip"
-                  onClick={() => openCreateModal(tpl)}
-                >
-                  + {tpl.name}
-                </button>
-              ))}
-            </div>
-          </div>
         </section>
       ) : filteredPlaylists.length === 0 ? (
         <div className="cin-watchlist-empty cin-watchlist-empty--rich">
           <h3>Tidak ada watchlist yang cocok</h3>
           <p>Coba kata kunci lain untuk menemukan watchlist-mu.</p>
-          <button type="button" className="cin-btn cin-btn--ghost cin-btn--sm" onClick={() => setSearch('')}>
+          <button type="button" className="cin-btn cin-btn--ghost cin-btn--sm" onClick={resetSearch}>
             Reset Pencarian
           </button>
         </div>
@@ -475,27 +517,6 @@ export function PlaylistsPage() {
                   rows={3}
                 />
               </label>
-
-              {modalMode === 'create' ? (
-                <div className="cin-modal-templates">
-                  <span>Ide cepat:</span>
-                  <div className="cin-template-chips cin-template-chips--left">
-                    {QUICK_TEMPLATES.map((tpl) => (
-                      <button
-                        key={tpl.name}
-                        type="button"
-                        className="cin-template-chip cin-template-chip--sm"
-                        onClick={() => {
-                          setName(tpl.name);
-                          setDescription(tpl.description);
-                        }}
-                      >
-                        {tpl.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
 
               <div className="cin-modal-actions">
                 <button type="button" className="cin-btn cin-btn--ghost" onClick={closeModal} disabled={busy}>

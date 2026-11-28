@@ -43,7 +43,7 @@ export function AdminLayout() {
         <div className="cin-sidebar-group">
           <span className="cin-sidebar-label">Panel Admin</span>
           <nav className="cin-sidebar-nav" aria-label="Navigasi Admin">
-            <NavLink to="/admin" className={sidebarLinkClass} end>
+            <NavLink to="/admin" className={sidebarLinkClass} end aria-label="Dashboard" title="Dashboard">
               <span className="cin-nav-icon">
                 <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18" aria-hidden="true">
                   <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7A1 1 0 003 10h1v6a1 1 0 001 1h4v-4h2v4h4a1 1 0 001-1v-6h1a1 1 0 00.707-1.707l-7-7z" />
@@ -52,7 +52,7 @@ export function AdminLayout() {
               <span>Dashboard</span>
             </NavLink>
 
-            <NavLink to="/admin/films" className={sidebarLinkClass}>
+            <NavLink to="/admin/films" className={sidebarLinkClass} aria-label="Film dan Serial" title="Film dan Serial">
               <span className="cin-nav-icon">
                 <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18" aria-hidden="true">
                   <path
@@ -65,7 +65,7 @@ export function AdminLayout() {
               <span>Film &amp; Serial</span>
             </NavLink>
 
-            <NavLink to="/admin/comments" className={sidebarLinkClass}>
+            <NavLink to="/admin/comments" className={sidebarLinkClass} aria-label="Komentar" title="Komentar">
               <span className="cin-nav-icon">
                 <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18" aria-hidden="true">
                   <path d="M3 4h14a2 2 0 012 2v8a2 2 0 01-2 2H9l-4.5 3v-3H3a2 2 0 01-2-2V6a2 2 0 012-2z" />
@@ -74,7 +74,7 @@ export function AdminLayout() {
               <span>Komentar</span>
             </NavLink>
 
-            <NavLink to="/admin/users" className={sidebarLinkClass}>
+            <NavLink to="/admin/users" className={sidebarLinkClass} aria-label="Pengguna" title="Pengguna">
               <span className="cin-nav-icon">
                 <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18" aria-hidden="true">
                   <path d="M9 11a4 4 0 100-8 4 4 0 000 8zm7 8a7 7 0 00-14 0 1 1 0 001 1h12a1 1 0 001-1z" />
@@ -84,7 +84,7 @@ export function AdminLayout() {
               <span>Pengguna</span>
             </NavLink>
 
-            <NavLink to="/admin/audit-logs" className={sidebarLinkClass}>
+            <NavLink to="/admin/audit-logs" className={sidebarLinkClass} aria-label="Audit Log" title="Audit Log">
               <span className="cin-nav-icon">
                 <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18" aria-hidden="true">
                   <path d="M7 3a2 2 0 00-2 2v11a2 2 0 002 2h6a2 2 0 002-2V5a2 2 0 00-2-2H7z" />

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { apiFetch } from '../lib/api';
+import { useFilmSearch } from '../hooks/useFilmSearch';
 import { FALLBACK_BACKDROP, FALLBACK_POSTER, cssUrl } from '../lib/media';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { CloseIcon, SearchIcon, StarIcon } from '../components/Icons';
@@ -38,7 +39,25 @@ export function PlaylistDetailPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   // Filter / Sort / View
-  const [search, setSearch] = useState('');
+  const {
+    query: search,
+    setQuery: setSearch,
+    results: searchResults,
+    loading: searchLoading,
+    error: searchError,
+    fuzzy: searchFuzzy,
+    submit: submitSearch,
+    reset: resetSearch
+  } = useFilmSearch(50);
+  const {
+    query: catalogSearch,
+    setQuery: setCatalogSearch,
+    results: catalogSearchResults,
+    loading: catalogSearchLoading,
+    error: catalogSearchError,
+    submit: submitCatalogSearch,
+    reset: resetCatalogSearch
+  } = useFilmSearch(50);
   const [kindFilter, setKindFilter] = useState<KindFilter>('ALL');
   const [sortBy, setSortBy] = useState<SortOption>('added');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
@@ -54,7 +73,6 @@ export function PlaylistDetailPage() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [catalog, setCatalog] = useState<Film[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(false);
-  const [catalogSearch, setCatalogSearch] = useState('');
   const [catalogKind, setCatalogKind] = useState<KindFilter>('ALL');
   const [addingId, setAddingId] = useState<string | null>(null);
 
@@ -86,7 +104,7 @@ export function PlaylistDetailPage() {
 
   async function openAddModal() {
     setShowAddModal(true);
-    setCatalogSearch('');
+    resetCatalogSearch();
     setCatalogKind('ALL');
 
     if (catalog.length === 0) {
@@ -181,15 +199,15 @@ export function PlaylistDetailPage() {
     return { filmsCount, seriesCount, totalMinutes };
   }, [items]);
 
+  const searchActive = search.trim().length >= 2;
+  const catalogSearchActive = catalogSearch.trim().length >= 2;
+
   const filteredItems = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    let list = items.filter((film) => {
+    const source = searchActive ? (searchResults ?? items) : items;
+    let list = source.filter((film) => {
+      if (searchActive && !existingIds.has(film.id)) return false;
       if (kindFilter !== 'ALL' && film.kind !== kindFilter) return false;
-      if (!q) return true;
-      return (
-        film.title.toLowerCase().includes(q) ||
-        (film.genre ?? '').toLowerCase().includes(q)
-      );
+      return true;
     });
 
     if (sortBy === 'rating') {
@@ -201,19 +219,15 @@ export function PlaylistDetailPage() {
     }
 
     return list;
-  }, [items, search, kindFilter, sortBy]);
+  }, [items, existingIds, searchActive, searchResults, kindFilter, sortBy]);
 
   const filteredCatalog = useMemo(() => {
-    const q = catalogSearch.trim().toLowerCase();
-    return catalog.filter((film) => {
+    const source = catalogSearchActive ? (catalogSearchResults ?? catalog) : catalog;
+    return source.filter((film) => {
       if (catalogKind !== 'ALL' && film.kind !== catalogKind) return false;
-      if (!q) return true;
-      return (
-        film.title.toLowerCase().includes(q) ||
-        (film.genre ?? '').toLowerCase().includes(q)
-      );
+      return true;
     });
-  }, [catalog, catalogSearch, catalogKind]);
+  }, [catalog, catalogSearchActive, catalogSearchResults, catalogKind]);
 
   if (loading) {
     return (
@@ -347,6 +361,12 @@ export function PlaylistDetailPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  submitSearch();
+                }
+              }}
               placeholder="Cari judul atau genre di watchlist ini..."
               aria-label="Cari film di watchlist"
             />
@@ -354,7 +374,7 @@ export function PlaylistDetailPage() {
               <button
                 type="button"
                 className="cin-search-clear"
-                onClick={() => setSearch('')}
+                onClick={resetSearch}
                 aria-label="Hapus pencarian"
               >
                 <CloseIcon width={13} height={13} />
@@ -421,6 +441,12 @@ export function PlaylistDetailPage() {
       ) : null}
 
       {/* ── Items Area ── */}
+      {searchError ? <p className="alert alert-error">{searchError}</p> : null}
+      {searchActive && searchLoading ? <p className="muted">Mencari...</p> : null}
+      {searchFuzzy && filteredItems.length > 0 ? (
+        <p className="muted">Mungkin maksud Anda.</p>
+      ) : null}
+
       {items.length === 0 ? (
         <section className="cin-wl-empty-panel">
           <div className="cin-empty-icon-wrap cin-empty-icon-wrap--lg">
@@ -447,7 +473,7 @@ export function PlaylistDetailPage() {
             type="button"
             className="cin-btn cin-btn--ghost cin-btn--sm"
             onClick={() => {
-              setSearch('');
+              resetSearch();
               setKindFilter('ALL');
             }}
           >
@@ -660,9 +686,25 @@ export function PlaylistDetailPage() {
                   type="text"
                   value={catalogSearch}
                   onChange={(e) => setCatalogSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      submitCatalogSearch();
+                    }
+                  }}
                   placeholder="Cari judul film atau genre..."
                   autoFocus
                 />
+                {catalogSearch ? (
+                  <button
+                    type="button"
+                    className="cin-search-clear"
+                    onClick={resetCatalogSearch}
+                    aria-label="Hapus pencarian katalog"
+                  >
+                    <CloseIcon width={13} height={13} />
+                  </button>
+                ) : null}
               </div>
               <div className="cin-segmented">
                 {(['ALL', 'FILM', 'SERIES'] as KindFilter[]).map((k) => (
@@ -677,6 +719,10 @@ export function PlaylistDetailPage() {
                 ))}
               </div>
             </div>
+
+            {catalogSearchError ? (
+              <p className="alert alert-error">{catalogSearchError}</p>
+            ) : null}
 
             <div className="cin-picker-list">
               {catalogLoading ? (
