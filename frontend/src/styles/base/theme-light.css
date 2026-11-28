@@ -1,0 +1,267 @@
+/* Light theme */
+html[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f6fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --surface-hover: #e8eef7;
+  --border: #d7e0ec;
+  --border-light: rgba(15, 23, 42, 0.1);
+  --text: #0f172a;
+  --text-dim: #334155;
+  --muted: #64748b;
+  --accent: #ea580c;
+  --accent-strong: #c2410c;
+  --accent-glow: rgba(234, 88, 12, 0.2);
+  --accent-gradient: linear-gradient(135deg, #fb923c, #ea580c);
+  --star: #d97706;
+  --danger: #dc2626;
+  --success: #15803d;
+}
+
+html[data-theme='light'] .app-shell {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 80% 40% at 50% -10%, rgba(234, 88, 12, 0.07) 0%, transparent 80%),
+    radial-gradient(ellipse 60% 30% at 90% 20%, rgba(234, 88, 12, 0.04) 0%, transparent 60%);
+}
+
+html[data-theme='light'] .topbar {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: var(--border);
+}
+
+html[data-theme='light'] .brand,
+html[data-theme='light'] .brand-name {
+  color: var(--text);
+}
+
+html[data-theme='light'] .nav-pill {
+  color: var(--muted);
+}
+
+html[data-theme='light'] .nav-pill:hover {
+  color: var(--text);
+  background: rgba(15, 23, 42, 0.05);
+}
+
+html[data-theme='light'] .nav-pill-active {
+  color: #ffffff !important;
+}
+
+html[data-theme='light'] .search-pill-container {
+  background: rgba(15, 23, 42, 0.04);
+  border-color: var(--border);
+}
+
+html[data-theme='light'] .search-pill-container:focus-within {
+  background: #ffffff;
+  border-color: rgba(234, 88, 12, 0.55);
+}
+
+html[data-theme='light'] .search-pill-input {
+  color: var(--text);
+}
+
+html[data-theme='light'] .search-pill-button {
+  color: var(--muted);
+}
+
+html[data-theme='light'] .theme-toggle-btn {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text-dim);
+}
+
+html[data-theme='light'] .theme-toggle-btn:hover {
+  color: var(--accent);
+  border-color: rgba(234, 88, 12, 0.4);
+  background: rgba(234, 88, 12, 0.08);
+}
+
+html[data-theme='light'] .button-pill-ghost {
+  color: var(--text);
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+html[data-theme='light'] .button-pill-ghost:hover {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+
+html[data-theme='light'] .button-ghost {
+  border-color: var(--border);
+  color: var(--text);
+}
+
+html[data-theme='light'] .profile-trigger {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+html[data-theme='light'] .profile-menu {
+  background: var(--surface);
+  border-color: var(--border);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.16);
+}
+
+html[data-theme='light'] .profile-menu a,
+html[data-theme='light'] .profile-menu button {
+  color: var(--text-dim);
+}
+
+html[data-theme='light'] .profile-menu a:hover,
+html[data-theme='light'] .profile-menu button:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+html[data-theme='light'] .auth-card {
+  background: var(--surface);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.14);
+}
+
+html[data-theme='light'] .field input,
+html[data-theme='light'] .field select,
+html[data-theme='light'] .field textarea,
+html[data-theme='light'] .search-form input,
+html[data-theme='light'] .audit-page-size select {
+  background: #ffffff;
+  border-color: var(--border);
+  color: var(--text);
+}
+
+html[data-theme='light'] .password-toggle:hover {
+  background: rgba(234, 88, 12, 0.08);
+}
+
+html[data-theme='light'] .data-table th {
+  background: #f1f5f9;
+  border-color: var(--border);
+  color: var(--muted);
+}
+
+html[data-theme='light'] .data-table td {
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme='light'] .data-table tbody tr:hover {
+  background: rgba(234, 88, 12, 0.04);
+}
+
+html[data-theme='light'] .table-mono,
+html[data-theme='light'] .table-metadata {
+  color: var(--text-dim);
+}
+
+html[data-theme='light'] .chip {
+  background: #ffffff;
+  border-color: var(--border);
+  color: var(--text-dim);
+}
+
+html[data-theme='light'] .chip.good {
+  color: var(--success);
+  border-color: rgba(21, 128, 61, 0.35);
+}
+
+html[data-theme='light'] .chip.warn {
+  color: #b45309;
+  border-color: rgba(180, 83, 9, 0.35);
+}
+
+html[data-theme='light'] .chip.danger {
+  color: #b91c1c;
+  border-color: rgba(185, 28, 28, 0.35);
+}
+
+html[data-theme='light'] .chip.admin {
+  color: #6d28d9;
+  border-color: rgba(109, 40, 217, 0.35);
+}
+
+html[data-theme='light'] .alert-error {
+  background: rgba(220, 38, 38, 0.08);
+  border-color: rgba(220, 38, 38, 0.28);
+  color: #991b1b;
+}
+
+html[data-theme='light'] .alert-success {
+  background: rgba(21, 128, 61, 0.08);
+  border-color: rgba(21, 128, 61, 0.28);
+  color: #166534;
+}
+
+html[data-theme='light'] .skeleton-list span {
+  background: linear-gradient(90deg, #e2e8f0, #eef2f7, #e2e8f0);
+  background-size: 200% 100%;
+}
+
+html[data-theme='light'] .system-details-accordion,
+html[data-theme='light'] .system-details-content {
+  border-color: var(--border);
+}
+
+html[data-theme='light'] .hero-section,
+html[data-theme='light'] .film-hero,
+html[data-theme='light'] .modal-card {
+  color: #f8fafc;
+}
+
+html[data-theme='light'] .hero-section .hero-description,
+html[data-theme='light'] .film-hero .film-facts,
+html[data-theme='light'] .film-hero .film-synopsis,
+html[data-theme='light'] .modal-card .muted {
+  color: #cbd5e1;
+}
+
+html[data-theme='light'] .star-button {
+  color: #cbd5e1;
+}
+
+html[data-theme='light'] .comment-item {
+  border-color: var(--border);
+}
+
+html[data-theme='light'] .category-card {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+html[data-theme='light'] .category-card:hover {
+  background: var(--surface-2);
+}
+
+html[data-theme='light'] .section-more-link {
+  color: var(--muted);
+}
+
+html[data-theme='light'] .section-more-link:hover {
+  color: var(--accent);
+}
+
+html[data-theme='light'] .movie-card {
+  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12);
+}
+
+html[data-theme='light'] .movie-card:hover,
+html[data-theme='light'] .movie-card:focus-visible {
+  box-shadow: 0 18px 36px rgba(15, 23, 42, 0.18), 0 0 18px rgba(234, 88, 12, 0.15);
+  border-color: rgba(234, 88, 12, 0.45);
+}
+
+html[data-theme='light'] .filter-status-bar {
+  background: rgba(234, 88, 12, 0.08);
+  border-color: rgba(234, 88, 12, 0.25);
+}
+
+html[data-theme='light'] .system-details-accordion,
+html[data-theme='light'] .system-details-content {
+  background: var(--surface);
+}
+
+html[data-theme='light'] .film-hero .muted {
+  color: #cbd5e1;
+}
+
