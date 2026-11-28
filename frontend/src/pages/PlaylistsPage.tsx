@@ -4,19 +4,23 @@ import { Link } from 'react-router-dom';
 import { apiFetch } from '../lib/api';
 import { FALLBACK_POSTER } from '../lib/media';
 import { ConfirmModal } from '../components/ConfirmModal';
-import { CloseIcon, SearchIcon, StarIcon } from '../components/Icons';
+import {
+  BookmarkIcon,
+  ClapperboardIcon,
+  ClockIcon,
+  CloseIcon,
+  SearchIcon,
+  StarIcon,
+  TvIcon
+} from '../components/Icons';
 import { useFilmSearch } from '../hooks/useFilmSearch';
+import { WatchlistStats } from '../components/WatchlistStats';
+import type { WatchlistStat } from '../components/WatchlistStats';
+import { formatDate, formatDurationTotal } from '../lib/format';
 import type { PlaylistSummary } from '../types';
 
-type SortOption = 'updated' | 'items' | 'name';
-
-function formatUpdatedDate(value: string) {
-  return new Date(value).toLocaleDateString('id-ID', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric'
-  });
-}
+type SortOption = 'updated' | 'items' | 'name' | 'last_added' | 'oldest';
+type KindFilter = 'ALL' | 'FILM' | 'SERIES' | 'EMPTY';
 
 function PlaylistCoverMosaic({ posters, name }: { posters: string[]; name: string }) {
   const valid = posters.filter(Boolean).slice(0, 4);
@@ -79,6 +83,7 @@ export function PlaylistsPage() {
     submit: submitFilmSearch,
     reset: resetSearch
   } = useFilmSearch(20);
+  const [kindFilter, setKindFilter] = useState<KindFilter>('ALL');
   const [sortBy, setSortBy] = useState<SortOption>('updated');
 
   // Create / Edit Modal
@@ -186,29 +191,87 @@ export function PlaylistsPage() {
 
   const filteredPlaylists = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = q
-      ? playlists.filter(
-          (pl) =>
-            pl.name.toLowerCase().includes(q) ||
-            (pl.description ?? '').toLowerCase().includes(q)
-        )
-      : [...playlists];
+    const list = playlists.filter((pl) => {
+      if (kindFilter === 'FILM' && (pl.film_count ?? 0) === 0) return false;
+      if (kindFilter === 'SERIES' && (pl.series_count ?? 0) === 0) return false;
+      if (kindFilter === 'EMPTY' && pl.item_count !== 0) return false;
+      if (!q) return true;
+
+      return (
+        pl.name.toLowerCase().includes(q) ||
+        (pl.description ?? '').toLowerCase().includes(q)
+      );
+    });
 
     if (sortBy === 'items') {
       list.sort((a, b) => b.item_count - a.item_count || a.name.localeCompare(b.name));
     } else if (sortBy === 'name') {
       list.sort((a, b) => a.name.localeCompare(b.name));
+    } else if (sortBy === 'last_added') {
+      list.sort(
+        (a, b) =>
+          new Date(b.last_added_at ?? 0).getTime() -
+            new Date(a.last_added_at ?? 0).getTime() ||
+          a.name.localeCompare(b.name)
+      );
+    } else if (sortBy === 'oldest') {
+      list.sort((a, b) => new Date(a.updated_at).getTime() - new Date(b.updated_at).getTime());
     } else {
       list.sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime());
     }
 
     return list;
-  }, [playlists, search, sortBy]);
+  }, [playlists, search, kindFilter, sortBy]);
 
   const totalSavedItems = useMemo(
     () => playlists.reduce((acc, pl) => acc + pl.item_count, 0),
     [playlists]
   );
+
+  const summaryStats = useMemo<WatchlistStat[]>(() => {
+    const totalFilms = playlists.reduce((acc, pl) => acc + (pl.film_count ?? 0), 0);
+    const totalSeries = playlists.reduce((acc, pl) => acc + (pl.series_count ?? 0), 0);
+    const totalMinutes = playlists.reduce(
+      (acc, pl) => acc + (pl.total_duration_minutes ?? 0),
+      0
+    );
+    const latestActivity = playlists.reduce<string | null>((latest, pl) => {
+      const candidate = pl.last_added_at ?? pl.updated_at;
+      if (!candidate || (latest && new Date(candidate) <= new Date(latest))) return latest;
+      return candidate;
+    }, null);
+
+    return [
+      {
+        label: 'Koleksi',
+        value: String(playlists.length),
+        hint: latestActivity ? `Aktivitas terakhir ${formatDate(latestActivity)}` : 'Belum ada judul',
+        icon: <BookmarkIcon width={20} height={20} />,
+        tone: 'orange'
+      },
+      {
+        label: 'Judul Tersimpan',
+        value: String(totalSavedItems),
+        hint: 'Film & serial di semua koleksi',
+        icon: <ClapperboardIcon width={20} height={20} />,
+        tone: 'blue'
+      },
+      {
+        label: 'Film / Serial',
+        value: `${totalFilms} / ${totalSeries}`,
+        hint: 'Rincian seluruh judul',
+        icon: <TvIcon width={20} height={20} />,
+        tone: 'comment'
+      },
+      {
+        label: 'Total Durasi',
+        value: formatDurationTotal(totalMinutes) ?? '—',
+        hint: 'Estimasi waktu tonton',
+        icon: <ClockIcon width={20} height={20} />,
+        tone: 'star'
+      }
+    ];
+  }, [playlists, totalSavedItems]);
 
   return (
     <div className="cin-dashboard">
@@ -249,6 +312,11 @@ export function PlaylistsPage() {
       ) : null}
       {error && !modalMode ? <p className="alert alert-error">{error}</p> : null}
 
+      {/* ── Summary Stats ── */}
+      {!loading && playlists.length > 0 ? (
+        <WatchlistStats stats={summaryStats} label="Ringkasan semua watchlist" />
+      ) : null}
+
       {/* ── Toolbar (when playlists exist) ── */}
       {!loading && playlists.length > 0 ? (
         <div className="cin-toolbar">
@@ -281,8 +349,28 @@ export function PlaylistsPage() {
 
           <div className="cin-toolbar-right">
             <span className="cin-toolbar-meta">
-              {playlists.length} koleksi · {totalSavedItems} judul
+              {filteredPlaylists.length}/{playlists.length} koleksi · {totalSavedItems} judul
             </span>
+            <div className="cin-segmented" role="group" aria-label="Filter jenis watchlist">
+              {(
+                [
+                  ['ALL', 'Semua'],
+                  ['FILM', 'Ada Film'],
+                  ['SERIES', 'Ada Serial'],
+                  ['EMPTY', 'Kosong']
+                ] as [KindFilter, string][]
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`cin-seg-btn ${kindFilter === value ? 'active' : ''}`}
+                  onClick={() => setKindFilter(value)}
+                  aria-pressed={kindFilter === value}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <select
               className="cin-select"
               value={sortBy}
@@ -290,8 +378,10 @@ export function PlaylistsPage() {
               aria-label="Urutkan watchlist"
             >
               <option value="updated">Terbaru Diperbarui</option>
+              <option value="last_added">Judul Terakhir Ditambahkan</option>
               <option value="items">Terbanyak Judul</option>
               <option value="name">Nama A–Z</option>
+              <option value="oldest">Terlama Diperbarui</option>
             </select>
           </div>
         </div>
@@ -380,9 +470,16 @@ export function PlaylistsPage() {
       ) : filteredPlaylists.length === 0 ? (
         <div className="cin-watchlist-empty cin-watchlist-empty--rich">
           <h3>Tidak ada watchlist yang cocok</h3>
-          <p>Coba kata kunci lain untuk menemukan watchlist-mu.</p>
-          <button type="button" className="cin-btn cin-btn--ghost cin-btn--sm" onClick={resetSearch}>
-            Reset Pencarian
+          <p>Coba kata kunci atau filter lain untuk menemukan watchlist-mu.</p>
+          <button
+            type="button"
+            className="cin-btn cin-btn--ghost cin-btn--sm"
+            onClick={() => {
+              resetSearch();
+              setKindFilter('ALL');
+            }}
+          >
+            Reset Pencarian & Filter
           </button>
         </div>
       ) : (
@@ -399,6 +496,7 @@ export function PlaylistsPage() {
                   ]
                     .filter(Boolean)
                     .join(' · ') || `${playlist.item_count} judul`;
+            const durationLabel = formatDurationTotal(playlist.total_duration_minutes ?? 0);
 
             return (
               <article key={playlist.id} className="cin-wl-card">
@@ -407,6 +505,9 @@ export function PlaylistsPage() {
                     posters={playlist.preview_posters ?? []}
                     name={playlist.name}
                   />
+                  {durationLabel ? (
+                    <span className="cin-wl-duration-chip">⏱ {durationLabel}</span>
+                  ) : null}
                   <div className="cin-wl-cover-overlay">
                     <span className="cin-wl-count-badge">{playlist.item_count} judul</span>
                     <span className="cin-wl-breakdown">{breakdown}</span>
@@ -422,7 +523,10 @@ export function PlaylistsPage() {
                   </p>
 
                   <div className="cin-wl-footer">
-                    <span className="cin-wl-date">Diperbarui {formatUpdatedDate(playlist.updated_at)}</span>
+                    <div className="cin-wl-dates">
+                      <span className="cin-wl-date">Dibuat {formatDate(playlist.created_at)}</span>
+                      <span className="cin-wl-date">Diperbarui {formatDate(playlist.updated_at)}</span>
+                    </div>
                     <div className="cin-wl-actions">
                       <Link to={`/watchlist/${playlist.id}`} className="cin-mini-btn cin-mini-btn--primary">
                         Buka

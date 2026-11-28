@@ -198,9 +198,14 @@ npm run preview
 | `/login` | Guest | Form login sinematik bertema film action; Admin diarahkan ke `/admin` |
 | `/register` | Guest | Registrasi user dengan checklist syarat password interaktif |
 | `/dashboard` | USER | Dashboard user: 4 kartu statistik, Watchlist Terbaru, Rekomendasi Populer (+ simpan cepat), Aktivitas Terbaru, & grafik Selera Genre |
+
+| `/watchlist` | USER | Panel statistik, daftar watchlist berkolase 1–4 poster, pencarian/filter jenis/urutkan, metadata tanggal & durasi, modal buat/edit, template cepat, & modal konfirmasi hapus |
+| `/watchlist/:id` | USER | Header sinematik blur, panel statistik, modal `+ Tambah Film` dengan pencarian katalog server-side, filter tipe/genre/tahun, sort, mode Grid/List, tanggal ditambahkan, & edit/hapus |
+
 | `/watchlist` | USER | Daftar watchlist berkolase 1–4 poster, pencarian/urutkan, modal buat/edit, template cepat, & modal konfirmasi hapus |
 | `/watchlist/:id` | USER | Header sinematik blur, modal `+ Tambah Film` langsung dari katalog, filter/sort, mode Grid/List, & edit/hapus |
 | `/comments` | USER | Komentar Saya: daftar review milik sendiri, pencarian, pagination, dan hapus dengan konfirmasi |
+
 | `/admin` | ADMIN | Dashboard admin informatif + statistik + aktivitas audit terbaru |
 | `/admin/films` | ADMIN | CRUD katalog, pencarian, form tambah/ubah |
 | `/admin/comments` | ADMIN | Moderasi komentar: cari berdasarkan username/film/isi, lihat rating, dan hapus dengan konfirmasi |
@@ -305,9 +310,9 @@ Endpoint:
 | PUT | `/api/ratings/:filmId` | Beri/ubah rating 1–5 (login) |
 | DELETE | `/api/ratings/:filmId` | Hapus rating sendiri |
 | GET | `/api/ratings/mine/:filmId` | Rating user untuk film |
-| GET | `/api/playlists` | Watchlist milik user + `film_count`, `series_count`, & hingga 4 `preview_posters` |
+| GET | `/api/playlists` | Watchlist milik user + `film_count`, `series_count`, `total_duration_minutes`, `last_added_at`, & hingga 4 `preview_posters` |
 | POST | `/api/playlists` | Buat watchlist |
-| GET | `/api/playlists/:id` | Detail watchlist (pemilik) |
+| GET | `/api/playlists/:id` | Detail watchlist (pemilik) + `added_at` tiap judul |
 | PATCH | `/api/playlists/:id` | Ubah watchlist (pemilik) |
 | DELETE | `/api/playlists/:id` | Hapus watchlist (pemilik) |
 | POST | `/api/playlists/:id/items` | Tambah film ke watchlist |

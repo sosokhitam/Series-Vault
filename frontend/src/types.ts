@@ -88,8 +88,26 @@ export type PlaylistSummary = {
   film_count?: number;
   series_count?: number;
   preview_posters?: string[];
+  total_duration_minutes?: number;
+  last_added_at?: string | null;
   created_at: string;
   updated_at: string;
+};
+
+export type WatchlistItem = Pick<
+  Film,
+  | 'id'
+  | 'kind'
+  | 'title'
+  | 'genre'
+  | 'release_year'
+  | 'duration_minutes'
+  | 'poster_url'
+  | 'backdrop_url'
+  | 'average_rating'
+  | 'rating_count'
+> & {
+  added_at: string | null;
 };
 
 export type ProfileComment = {

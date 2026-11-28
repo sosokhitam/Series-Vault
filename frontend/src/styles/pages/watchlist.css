@@ -137,6 +137,18 @@
   color: #ffffff;
 }
 
+/* ── Watchlist Summary Stats ── */
+.cin-wl-stats {
+  margin: 1.25rem 0 0.35rem;
+}
+
+.cin-wl-stats-note {
+  margin: 0 0 1rem;
+  font-size: 0.75rem;
+  color: #64748b;
+  text-align: right;
+}
+
 /* ── Watchlist Empty Panel & Templates ── */
 .cin-wl-empty-panel {
   display: flex;
@@ -289,6 +301,21 @@
   color: rgba(255, 107, 43, 0.65);
 }
 
+.cin-wl-duration-chip {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  z-index: 2;
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+  background: rgba(8, 10, 15, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f8fafc;
+  font-size: 0.7rem;
+  font-weight: 700;
+  backdrop-filter: blur(4px);
+}
+
 .cin-wl-cover-overlay {
   position: absolute;
   inset: 0;
@@ -347,6 +374,13 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   min-height: 2.45em;
+}
+
+.cin-wl-dates {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
 }
 
 .cin-wl-footer {
@@ -548,6 +582,17 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.cin-wld-added {
+  margin: 0.35rem 0 0;
+  font-size: 0.7rem;
+  color: #64748b;
+}
+
+.cin-wld-rating-count {
+  font-size: 0.68rem;
+  opacity: 0.8;
 }
 
 .cin-wld-card-actions {
@@ -1017,6 +1062,18 @@ html[data-theme='light'] .cin-wl-footer {
   border-top-color: #f1f5f9;
 }
 
+html[data-theme='light'] .cin-wl-stats-note,
+html[data-theme='light'] .cin-wl-date,
+html[data-theme='light'] .cin-wld-added {
+  color: #64748b;
+}
+
+html[data-theme='light'] .cin-wl-duration-chip {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: #dbe3ee;
+  color: #334155;
+}
+
 html[data-theme='light'] .cin-template-section {
   border-top-color: #e2e8f0;
 }
@@ -1093,11 +1150,20 @@ html[data-theme='light'] .cin-picker-added {
   .cin-rec-grid {
     grid-template-columns: 1fr;
   }
+
+  .cin-toolbar-right {
+    width: 100%;
+    justify-content: flex-start;
+  }
 }
 
 @media (max-width: 600px) {
   .cin-stats-row--four {
     grid-template-columns: 1fr;
+  }
+
+  .cin-wl-stats-note {
+    text-align: left;
   }
 
   .cin-wld-hero-inner {

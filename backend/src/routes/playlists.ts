@@ -23,6 +23,8 @@ type PlaylistSummary = PlaylistRow & {
   film_count: number;
   series_count: number;
   preview_posters: string[];
+  total_duration_minutes: number;
+  last_added_at: string | null;
 };
 
 type PlaylistFilm = {
@@ -36,6 +38,7 @@ type PlaylistFilm = {
   backdrop_url: string | null;
   average_rating: number;
   rating_count: number;
+  added_at: string | null;
 };
 
 export const playlistsRouter = Router();
@@ -68,7 +71,9 @@ playlistsRouter.get(
               coalesce(
                 (array_agg(f.poster_url order by pi.added_at desc) filter (where f.poster_url is not null))[1:4],
                 '{}'::text[]
-              ) as preview_posters
+              ) as preview_posters,
+              coalesce(sum(coalesce(f.duration_minutes, 0)), 0)::int as total_duration_minutes,
+              max(pi.added_at)::text as last_added_at
        from public.playlists p
        left join public.playlist_items pi on pi.playlist_id = p.id
        left join public.films f on f.id = pi.film_id
@@ -142,7 +147,7 @@ playlistsRouter.get(
 
     const { rows } = await pool.query<PlaylistFilm>(
       `select f.id, f.kind, f.title, f.genre, f.release_year, f.duration_minutes,
-              f.poster_url, f.backdrop_url,
+              f.poster_url, f.backdrop_url, pi.added_at::text as added_at,
               coalesce(round(avg(r.score)::numeric, 1), 0)::float8 as average_rating,
               count(r.id)::int as rating_count
        from public.playlist_items pi
