@@ -775,3 +775,217 @@
   }
 }
 
+
+
+/* =======================================================
+   HOME COMBINED FILTER BAR (TYPE + GENRE CHIPS + SORT)
+   ======================================================= */
+
+.home-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem 1.15rem;
+  border-radius: 16px;
+  background: rgba(20, 24, 34, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.home-filter-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.home-type-pills {
+  display: inline-flex;
+  padding: 0.22rem;
+  border-radius: 11px;
+  background: rgba(10, 12, 18, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  gap: 0.2rem;
+}
+
+.home-type-pill {
+  padding: 0.42rem 0.95rem;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.home-type-pill:hover {
+  color: #ffffff;
+}
+
+.home-type-pill.active {
+  background: var(--accent-gradient);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(249, 90, 28, 0.32);
+}
+
+.home-filter-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.home-filter-count {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.home-sort-select {
+  padding: 0.46rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(10, 12, 18, 0.85);
+  color: #e2e8f0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.home-sort-select:focus {
+  border-color: var(--accent);
+}
+
+.home-genre-chips {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 0.15rem;
+}
+
+.home-genre-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.home-genre-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.38rem 0.82rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.home-genre-chip:hover {
+  border-color: rgba(255, 107, 43, 0.4);
+  color: #ffffff;
+  background: rgba(255, 107, 43, 0.1);
+}
+
+.home-genre-chip.active {
+  background: rgba(255, 107, 43, 0.18);
+  border-color: var(--accent);
+  color: #ff9c6e;
+}
+
+.home-genre-chip-count {
+  font-size: 0.68rem;
+  padding: 0.05rem 0.38rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #94a3b8;
+}
+
+.home-genre-chip.active .home-genre-chip-count {
+  background: rgba(255, 107, 43, 0.25);
+  color: #ffffff;
+}
+
+/* Light Mode Overrides */
+html[data-theme='light'] .home-filter-bar {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+}
+
+html[data-theme='light'] .home-type-pills {
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+}
+
+html[data-theme='light'] .home-type-pill {
+  color: #64748b;
+}
+
+html[data-theme='light'] .home-type-pill:hover {
+  color: #0f172a;
+}
+
+html[data-theme='light'] .home-type-pill.active {
+  color: #ffffff;
+}
+
+html[data-theme='light'] .home-sort-select {
+  background: #f8fafc;
+  border-color: #dbe3ee;
+  color: #0f172a;
+}
+
+html[data-theme='light'] .home-genre-chip {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  color: #475569;
+}
+
+html[data-theme='light'] .home-genre-chip:hover {
+  background: #fff7f3;
+  border-color: rgba(234, 88, 12, 0.35);
+  color: #ea580c;
+}
+
+html[data-theme='light'] .home-genre-chip.active {
+  background: rgba(234, 88, 12, 0.12);
+  border-color: #ea580c;
+  color: #ea580c;
+}
+
+html[data-theme='light'] .home-genre-chip-count {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+html[data-theme='light'] .home-genre-chip.active .home-genre-chip-count {
+  background: rgba(234, 88, 12, 0.2);
+  color: #c2410c;
+}
+
+@media (max-width: 640px) {
+  .home-filter-bar {
+    padding: 0.85rem;
+    gap: 0.7rem;
+  }
+
+  .home-type-pills {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .home-filter-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
