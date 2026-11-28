@@ -704,3 +704,394 @@ html[data-theme='light'] .adm-status-list strong {
     flex-wrap: wrap;
   }
 }
+
+/* Admin comment moderation */
+.adm-comments-search {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.adm-comments-search input {
+  flex: 1;
+  min-width: 220px;
+  padding: 0.72rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.adm-comments-search input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.adm-comment-list {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.adm-comment-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 1rem;
+  padding: 1.1rem 1.2rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.adm-comment-avatar {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(255, 107, 43, 0.16);
+  color: var(--accent);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.adm-comment-main {
+  min-width: 0;
+}
+
+.adm-comment-head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.45rem;
+}
+
+.adm-comment-head strong {
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.adm-comment-head time {
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.adm-comment-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: #fbbf24;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.adm-comment-score--empty {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.adm-comment-text {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.adm-comment-text.is-expanded {
+  display: block;
+  -webkit-line-clamp: unset;
+}
+
+.adm-comment-toggle {
+  margin-top: 0.3rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.adm-comment-film {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.7rem;
+  font-size: 0.8rem;
+}
+
+.adm-comment-film a {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.adm-comment-film a:hover {
+  color: var(--accent);
+}
+
+.adm-comment-actions {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+}
+
+.adm-comments-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+}
+
+.adm-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  color: var(--muted);
+}
+
+.adm-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(2, 6, 23, 0.72);
+  backdrop-filter: blur(5px);
+}
+
+.adm-confirm-card {
+  width: min(440px, 100%);
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.adm-confirm-card h2 {
+  margin: 0.35rem 0 0.6rem;
+  color: var(--text);
+  font-size: 1.25rem;
+}
+
+.adm-confirm-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.adm-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  margin-top: 1.4rem;
+}
+
+.adm-danger-button {
+  border-color: #dc2626;
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.adm-danger-button:hover {
+  border-color: #b91c1c;
+  background: #b91c1c;
+}
+
+@media (max-width: 700px) {
+  .adm-comment-card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .adm-comment-actions {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+
+  .adm-comments-search input {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .adm-comments-search .button {
+    width: 100%;
+  }
+}
+
+/* Audit log list */
+.adm-audit-list {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.adm-audit-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.9rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  transition: border-color 0.15s ease;
+}
+
+.adm-audit-card:hover {
+  border-color: rgba(255, 107, 43, 0.35);
+}
+
+.adm-audit-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+
+.adm-audit-tone--good .adm-audit-icon {
+  background: rgba(74, 222, 128, 0.14);
+  color: #4ade80;
+}
+
+.adm-audit-tone--danger .adm-audit-icon {
+  background: rgba(248, 113, 113, 0.14);
+  color: #f87171;
+}
+
+.adm-audit-tone--info .adm-audit-icon {
+  background: rgba(59, 130, 246, 0.14);
+  color: #60a5fa;
+}
+
+.adm-audit-tone--neutral .adm-audit-icon {
+  background: rgba(148, 163, 184, 0.14);
+  color: #94a3b8;
+}
+
+.adm-audit-main {
+  min-width: 0;
+}
+
+.adm-audit-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.adm-audit-heading strong {
+  color: var(--text);
+  font-size: 0.88rem;
+}
+
+.adm-audit-actor {
+  padding: 0.12rem 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.adm-audit-context {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+.adm-audit-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.18rem 0.48rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.06);
+  color: var(--muted);
+  font-size: 0.71rem;
+}
+
+.adm-audit-chip > span:first-child {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+.adm-audit-chip strong,
+.adm-audit-chip code {
+  overflow: hidden;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-audit-chip code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.68rem;
+}
+
+.adm-audit-ip {
+  display: block;
+  margin-top: 0.4rem;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.68rem;
+}
+
+.adm-audit-time {
+  color: var(--muted);
+  font-size: 0.71rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+html[data-theme='light'] .adm-audit-tone--good .adm-audit-icon {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+html[data-theme='light'] .adm-audit-tone--danger .adm-audit-icon {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+html[data-theme='light'] .adm-audit-tone--info .adm-audit-icon {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+html[data-theme='light'] .adm-audit-tone--neutral .adm-audit-icon {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+@media (max-width: 700px) {
+  .adm-audit-card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .adm-audit-time {
+    grid-column: 2;
+    text-align: left;
+  }
+}

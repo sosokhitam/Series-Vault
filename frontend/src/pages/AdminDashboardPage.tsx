@@ -239,16 +239,16 @@ export function AdminDashboardPage() {
           </span>
         </Link>
 
-        <article className="cin-stat-card">
+        <Link to="/admin/comments" className="cin-stat-card cin-stat-card--interactive">
           <span className="cin-stat-icon cin-stat-icon--comment">
             <StatIcon kind="comment" />
           </span>
           <span className="cin-stat-body">
             {statValue(stats?.comments)}
             <span className="cin-stat-label">Komentar</span>
-            <span className="cin-stat-hint">Ulasan &amp; diskusi pengguna</span>
+            <span className="cin-stat-hint">Tinjau dan moderasi ulasan</span>
           </span>
-        </article>
+        </Link>
 
         <Link to="/admin/audit-logs" className="cin-stat-card cin-stat-card--interactive">
           <span className="cin-stat-icon cin-stat-icon--audit">

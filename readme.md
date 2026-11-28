@@ -202,6 +202,7 @@ npm run preview
 | `/watchlist/:id` | USER | Header sinematik blur, modal `+ Tambah Film` langsung dari katalog, filter/sort, mode Grid/List, & edit/hapus |
 | `/admin` | ADMIN | Dashboard admin informatif + statistik + aktivitas audit terbaru |
 | `/admin/films` | ADMIN | CRUD katalog, pencarian, form tambah/ubah |
+| `/admin/comments` | ADMIN | Moderasi komentar: cari berdasarkan username/film/isi, lihat rating, dan hapus dengan konfirmasi |
 | `/admin/users` | ADMIN | Daftar pengguna + aktivasi/nonaktivasi USER |
 | `/admin/audit-logs` | ADMIN | Audit log dengan filter aksi/aktor/tanggal + pagination |
 
@@ -293,6 +294,7 @@ Endpoint:
 | GET | `/api/films` | Katalog publik (`q` judul/genre, `sort`, `order`, `limit`, `offset`) + `average_rating`, `rating_count`; fallback pencarian mirip (`pg_trgm`, flag `fuzzy`) bila tidak ada hasil persis |
 | GET | `/api/films/:id` | Detail film + agregat rating |
 | GET | `/api/admin/stats` | Statistik dashboard (ADMIN) |
+| GET | `/api/admin/comments` | Daftar komentar untuk moderasi (ADMIN): `q`, `limit`, `offset`; berisi username, film, rating, dan waktu |
 | GET | `/api/admin/users` | Daftar pengguna (ADMIN) |
 | PATCH | `/api/admin/users/:id/status` | Aktif/nonaktif akun USER (ADMIN) |
 | GET | `/api/films/:id/comments` | Review publik per film (`limit`, `offset`) |

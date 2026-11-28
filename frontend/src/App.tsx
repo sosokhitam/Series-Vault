@@ -26,6 +26,9 @@ const AdminFilmsPage = lazy(() =>
 const AdminUsersPage = lazy(() =>
   import('./pages/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage }))
 );
+const AdminCommentsPage = lazy(() =>
+  import('./pages/AdminCommentsPage').then((m) => ({ default: m.AdminCommentsPage }))
+);
 const AdminAuditLogsPage = lazy(() =>
   import('./pages/AdminAuditLogsPage').then((m) => ({ default: m.AdminAuditLogsPage }))
 );
@@ -117,6 +120,7 @@ export default function App() {
           <Route element={<AdminLayout />}>
             <Route path="admin" element={<AdminDashboardPage />} />
             <Route path="admin/films" element={<AdminFilmsPage />} />
+            <Route path="admin/comments" element={<AdminCommentsPage />} />
             <Route path="admin/users" element={<AdminUsersPage />} />
             <Route path="admin/audit-logs" element={<AdminAuditLogsPage />} />
           </Route>

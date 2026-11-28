@@ -3,7 +3,12 @@ import { writeAudit } from '../lib/audit.js';
 import { pool } from '../lib/db.js';
 import { asyncHandler } from '../lib/http.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
-import { auditListQuerySchema, idParamSchema, userStatusSchema } from '../schemas/admin.js';
+import {
+  adminCommentListQuerySchema,
+  auditListQuerySchema,
+  idParamSchema,
+  userStatusSchema
+} from '../schemas/admin.js';
 import { filmCreateSchema, filmUpdateSchema } from '../schemas/film.js';
 
 type FilmRow = {
@@ -21,6 +26,19 @@ type FilmRow = {
   created_by: string | null;
   created_at: string;
   updated_at: string;
+};
+
+type AdminCommentRow = {
+  id: string;
+  body: string;
+  user_id: string;
+  username: string;
+  film_id: string;
+  film_title: string;
+  film_kind: 'FILM' | 'SERIES';
+  release_year: number | null;
+  score: number | null;
+  created_at: string;
 };
 
 type UserRow = {
@@ -180,6 +198,63 @@ adminRouter.patch(
 );
 
 adminRouter.get(
+  '/comments',
+  asyncHandler(async (req, res) => {
+    const parsed = adminCommentListQuerySchema.safeParse(req.query);
+
+    if (!parsed.success) {
+      return res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Query tidak valid' });
+    }
+
+    const { q, limit, offset } = parsed.data;
+    const conditions: string[] = [];
+    const params: unknown[] = [];
+
+    if (q) {
+      params.push(`%${q}%`);
+      const placeholder = `$${params.length}`;
+      conditions.push(
+        `(u.username ilike ${placeholder} or f.title ilike ${placeholder} or c.body ilike ${placeholder})`
+      );
+    }
+
+    const whereClause = conditions.length > 0 ? `where ${conditions.join(' and ')}` : '';
+    const limitIndex = params.length + 1;
+    const offsetIndex = params.length + 2;
+
+    const { rows } = await pool.query<AdminCommentRow>(
+      `select c.id, c.body, c.user_id, u.username, c.film_id,
+              f.title as film_title, f.kind as film_kind, f.release_year,
+              r.score, c.created_at
+       from public.comments c
+       join public.users u on u.id = c.user_id
+       join public.films f on f.id = c.film_id
+       left join public.ratings r on r.user_id = c.user_id and r.film_id = c.film_id
+       ${whereClause}
+       order by c.created_at desc
+       limit $${limitIndex} offset $${offsetIndex}`,
+      [...params, limit, offset]
+    );
+
+    const count = await pool.query<{ count: number }>(
+      `select count(*)::int as count
+       from public.comments c
+       join public.users u on u.id = c.user_id
+       join public.films f on f.id = c.film_id
+       ${whereClause}`,
+      params
+    );
+
+    return res.json({
+      items: rows,
+      total: count.rows[0]?.count ?? 0,
+      limit,
+      offset
+    });
+  })
+);
+
+adminRouter.get(
   '/audit-logs',
   asyncHandler(async (req, res) => {
     const parsed = auditListQuerySchema.safeParse(req.query);
@@ -265,6 +340,20 @@ adminRouter.post(
 
     const film = parsed.data;
 
+    const duplicate = await pool.query<{ id: string; title: string; release_year: number | null }>(
+      `select id, title, release_year
+       from public.films
+       where kind = $1
+         and lower(trim(title)) = lower(trim($2))
+         and release_year is not distinct from $3
+       limit 1`,
+      [film.kind, film.title, film.release_year ?? null]
+    );
+
+    if (duplicate.rows.length > 0) {
+      return res.status(409).json({ error: 'Film dengan judul, tahun, dan jenis yang sama sudah ada.' });
+    }
+
     const { rows } = await pool.query<FilmRow>(
       `insert into public.films
         (kind, title, synopsis, genre, release_year, duration_minutes, director, cast_members, poster_url, backdrop_url, created_by)
@@ -325,6 +414,47 @@ adminRouter.patch(
 
     if (updates.length === 0) {
       return res.status(400).json({ error: 'Tidak ada perubahan dikirim' });
+    }
+
+    const current = await pool.query<{
+      kind: 'FILM' | 'SERIES';
+      title: string;
+      release_year: number | null;
+    }>(
+      'select kind, title, release_year from public.films where id = $1',
+      [parsedParams.data.id]
+    );
+
+    if (current.rows.length === 0) {
+      return res.status(404).json({ error: 'Film tidak ditemukan' });
+    }
+
+    const currentFilm = current.rows[0];
+
+    if (!currentFilm) {
+      return res.status(404).json({ error: 'Film tidak ditemukan' });
+    }
+
+    const nextKind = parsedBody.data.kind ?? currentFilm.kind;
+    const nextTitle = parsedBody.data.title ?? currentFilm.title;
+    const nextReleaseYear =
+      parsedBody.data.release_year !== undefined
+        ? parsedBody.data.release_year
+        : currentFilm.release_year;
+
+    const duplicate = await pool.query<{ id: string }>(
+      `select id
+       from public.films
+       where kind = $1
+         and lower(trim(title)) = lower(trim($2))
+         and release_year is not distinct from $3
+         and id <> $4
+       limit 1`,
+      [nextKind, nextTitle, nextReleaseYear, parsedParams.data.id]
+    );
+
+    if (duplicate.rows.length > 0) {
+      return res.status(409).json({ error: 'Film dengan judul, tahun, dan jenis yang sama sudah ada.' });
     }
 
     const values: unknown[] = [];

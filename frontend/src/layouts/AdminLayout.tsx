@@ -14,6 +14,9 @@ function getAdminPageContext(pathname: string) {
   if (path === '/admin/films') {
     return { section: 'Manajemen Konten', title: 'Film & Serial' };
   }
+  if (path === '/admin/comments') {
+    return { section: 'Manajemen Konten', title: 'Komentar' };
+  }
   if (path === '/admin/users') {
     return { section: 'Manajemen Akses', title: 'Pengguna' };
   }
@@ -60,6 +63,15 @@ export function AdminLayout() {
                 </svg>
               </span>
               <span>Film &amp; Serial</span>
+            </NavLink>
+
+            <NavLink to="/admin/comments" className={sidebarLinkClass}>
+              <span className="cin-nav-icon">
+                <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18" aria-hidden="true">
+                  <path d="M3 4h14a2 2 0 012 2v8a2 2 0 01-2 2H9l-4.5 3v-3H3a2 2 0 01-2-2V6a2 2 0 012-2z" />
+                </svg>
+              </span>
+              <span>Komentar</span>
             </NavLink>
 
             <NavLink to="/admin/users" className={sidebarLinkClass}>
