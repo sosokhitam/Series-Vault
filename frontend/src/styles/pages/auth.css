@@ -1,0 +1,437 @@
+.auth-page {
+  display: grid;
+  place-items: center;
+  padding: 2rem 1rem;
+}
+
+.auth-card {
+  width: min(460px, 100%);
+  padding: 2.25rem;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: rgba(15, 23, 42, 0.92);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+}
+
+.auth-card h1 {
+  margin: 0.45rem 0 0.5rem;
+  font-size: 1.9rem;
+  letter-spacing: -0.02em;
+}
+
+.auth-subtitle {
+  margin: 0 0 1.6rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+
+.auth-footer {
+  margin: 1.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.auth-footer a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+
+/* =======================================================
+   CINEMATIC ACTION AUTH PAGES (LOGIN & REGISTER)
+   ======================================================= */
+
+.public-main-content--full {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-cinema {
+  position: relative;
+  flex: 1;
+  min-height: calc(100vh - 66px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem 2rem;
+  overflow: hidden;
+  background: #090b10;
+}
+
+.auth-cinema-bg {
+  position: absolute;
+  inset: 0;
+  background-image: url('/auth-action-bg.jpg');
+  background-size: cover;
+  background-position: center 35%;
+  background-repeat: no-repeat;
+  transform: scale(1.03);
+  filter: saturate(1.08) contrast(1.04);
+  z-index: 0;
+}
+
+.auth-cinema-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(105deg, rgba(8, 10, 16, 0.88) 0%, rgba(10, 13, 22, 0.62) 48%, rgba(8, 10, 16, 0.84) 100%),
+    linear-gradient(to top, rgba(8, 10, 16, 0.92) 0%, transparent 45%, rgba(8, 10, 16, 0.55) 100%);
+}
+
+.auth-cinema-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 45% 55% at 22% 45%, rgba(255, 107, 43, 0.16) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 50% at 80% 60%, rgba(249, 90, 28, 0.12) 0%, transparent 72%);
+}
+
+.auth-cinema-container {
+  position: relative;
+  z-index: 2;
+  width: min(1120px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 440px);
+  gap: 3rem;
+  align-items: center;
+}
+
+/* ── Left Cinematic Showcase ── */
+.auth-showcase {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+  color: #f8fafc;
+}
+
+.auth-showcase-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  padding: 0.42rem 0.9rem;
+  border-radius: 9999px;
+  background: rgba(15, 19, 30, 0.72);
+  border: 1px solid rgba(255, 107, 43, 0.35);
+  backdrop-filter: blur(10px);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #ffd4bd;
+}
+
+.auth-showcase-title {
+  margin: 0;
+  font-size: clamp(1.95rem, 3.2vw, 2.85rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  text-shadow: 0 6px 28px rgba(0, 0, 0, 0.55);
+}
+
+.auth-showcase-accent {
+  background: linear-gradient(135deg, #ff8a3d 0%, #ff571a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.auth-showcase-desc {
+  margin: 0;
+  max-width: 500px;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: #cbd5e1;
+}
+
+.auth-highlights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  max-width: 520px;
+}
+
+.auth-highlight-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 14px;
+  background: rgba(15, 19, 30, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+}
+
+.auth-highlight-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: rgba(255, 107, 43, 0.18);
+  color: #ff8a4c;
+}
+
+.auth-highlight-item strong {
+  display: block;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.25;
+}
+
+.auth-highlight-item span {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.74rem;
+  color: #94a3b8;
+  line-height: 1.35;
+}
+
+/* Mini Featured Poster Strip */
+.auth-poster-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+}
+
+.auth-poster-strip-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #94a3b8;
+}
+
+.auth-poster-strip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.auth-mini-poster {
+  width: 66px;
+  height: 96px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+  background: #141722;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.auth-mini-poster:hover {
+  transform: translateY(-4px) scale(1.04);
+  border-color: rgba(255, 107, 43, 0.7);
+}
+
+.auth-mini-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ── Right Glassmorphic Auth Card ── */
+.auth-card-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.auth-card--cinema {
+  width: 100%;
+  max-width: 440px;
+  padding: 2.15rem;
+  border-radius: 22px;
+  background: rgba(15, 19, 30, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow:
+    0 28px 64px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.auth-card--cinema h1 {
+  margin: 0.4rem 0 0.45rem;
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.auth-card--cinema .auth-subtitle {
+  margin-bottom: 1.45rem;
+  font-size: 0.86rem;
+  color: #94a3b8;
+}
+
+.auth-card--cinema .field input {
+  background: rgba(9, 12, 20, 0.75);
+  border-color: rgba(255, 255, 255, 0.12);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.auth-card--cinema .field input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(255, 107, 43, 0.2);
+}
+
+.auth-submit-btn {
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.8rem 1.25rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgba(249, 90, 28, 0.35);
+}
+
+/* Live Password Checklist */
+.auth-pw-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  display: grid;
+  gap: 0.32rem;
+}
+
+.auth-pw-checklist li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.78rem;
+  color: #94a3b8;
+  transition: color 0.15s ease;
+}
+
+.auth-pw-checklist li.valid {
+  color: #4ade80;
+}
+
+.auth-pw-checklist li.invalid {
+  color: #f87171;
+}
+
+.auth-pw-dot {
+  width: 14px;
+  text-align: center;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+/* ── Light Mode Override for Cinema Auth Card ── */
+/* Keep the dramatic cinematic backdrop dark & moody so the action scene pops,
+   while giving the auth card a crisp frosted white surface in Light Mode! */
+html[data-theme='light'] .auth-card--cinema {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(255, 255, 255, 0.7);
+  box-shadow:
+    0 28px 64px rgba(10, 15, 30, 0.45),
+    0 0 0 1px rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme='light'] .auth-card--cinema h1 {
+  color: #0f172a;
+}
+
+html[data-theme='light'] .auth-card--cinema .auth-subtitle {
+  color: #64748b;
+}
+
+html[data-theme='light'] .auth-card--cinema .field {
+  color: #334155;
+}
+
+html[data-theme='light'] .auth-card--cinema .field input {
+  background: #f8fafc;
+  border-color: #dbe3ee;
+  color: #0f172a;
+}
+
+html[data-theme='light'] .auth-card--cinema .field input:focus {
+  background: #ffffff;
+  border-color: var(--accent);
+}
+
+html[data-theme='light'] .auth-pw-checklist {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+html[data-theme='light'] .auth-pw-checklist li {
+  color: #64748b;
+}
+
+html[data-theme='light'] .auth-pw-checklist li.valid {
+  color: #15803d;
+}
+
+html[data-theme='light'] .auth-pw-checklist li.invalid {
+  color: #dc2626;
+}
+
+/* ── Responsive Auth Cinema ── */
+@media (max-width: 960px) {
+  .auth-cinema {
+    padding: 2rem 1.25rem;
+  }
+
+  .auth-cinema-container {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    max-width: 520px;
+  }
+
+  .auth-showcase {
+    text-align: center;
+    align-items: center;
+  }
+
+  .auth-showcase-desc {
+    max-width: 460px;
+  }
+
+  .auth-highlights,
+  .auth-poster-strip {
+    display: none;
+  }
+}
+
+@media (max-width: 540px) {
+  .auth-cinema {
+    padding: 1.5rem 1rem 2.25rem;
+    align-items: flex-start;
+  }
+
+  .auth-showcase-title {
+    font-size: 1.55rem;
+  }
+
+  .auth-showcase-desc {
+    font-size: 0.85rem;
+  }
+
+  .auth-card--cinema {
+    padding: 1.5rem 1.25rem;
+    border-radius: 18px;
+  }
+}
+
