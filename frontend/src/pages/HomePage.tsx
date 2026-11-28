@@ -336,6 +336,18 @@ export function HomePage() {
       }
     } else {
       nextParams.set('category', kind === 'FILM' ? 'Film' : 'Serial');
+      // Clear incompatible genre if current genre doesn't exist in selected kind
+      if (activeGenre) {
+        const targetGenre = activeGenre.toLowerCase();
+        const hasMatch = films.some(
+          (f) =>
+            f.kind === kind &&
+            splitGenres(f.genre).some((g) => g.toLowerCase() === targetGenre)
+        );
+        if (!hasMatch) {
+          nextParams.delete('genre');
+        }
+      }
     }
     setSearchParams(nextParams);
   }
@@ -665,69 +677,124 @@ export function HomePage() {
   const heroTitleWords = activeFilm ? activeFilm.title.split(' ') : [];
   const heroLastWord = heroTitleWords.length > 0 ? heroTitleWords[heroTitleWords.length - 1] : '';
   const heroTitlePrefix = heroTitleWords.slice(0, -1).join(' ');
-  const heroBackdrop = activeFilm?.backdrop_url || activeFilm?.poster_url || FALLBACK_BACKDROP;
+  const heroBackdrop = activeFilm?.backdrop_url || activeFilm?.poster_url || '/auth-action-bg.jpg';
 
   return (
     <div className="home-container">
-      <section
-        className="hero-section"
-        style={{
-          backgroundImage: `linear-gradient(90deg, rgba(12, 14, 20, 0.98) 0%, rgba(12, 14, 20, 0.88) 36%, rgba(12, 14, 20, 0.45) 68%, rgba(12, 14, 20, 0.1) 100%), ${cssUrl(heroBackdrop)}`
-        }}
-      >
+      <section className="hero-section hero-section--v2">
+        <img
+          key={heroBackdrop}
+          src={heroBackdrop}
+          alt=""
+          aria-hidden="true"
+          className="hero-backdrop-img"
+          referrerPolicy="no-referrer"
+          onError={(event) => {
+            const fallback = activeFilm?.poster_url && event.currentTarget.src !== activeFilm.poster_url
+              ? activeFilm.poster_url
+              : '/auth-action-bg.jpg';
+            if (event.currentTarget.src !== fallback && !event.currentTarget.dataset.fbDone) {
+              event.currentTarget.dataset.fbDone = '1';
+              event.currentTarget.src = fallback;
+            }
+          }}
+        />
+        <div className="hero-backdrop-scrim" aria-hidden="true" />
+
         <div className="hero-inner">
-          <div className="hero-content">
-            <div className="hero-eyebrow">
-              <span className="hero-eyebrow-text">
-                {activeFilm
-                  ? `${kindLabel(activeFilm.kind).toUpperCase()} | ${heroGenres.slice(0, 2).join(' | ') || 'KATALOG'}`
-                  : 'KATALOG MINI FILM & SERIAL'}
-              </span>
-              <span className="hero-eyebrow-line" />
+          <div className="hero-main-row">
+            <div className="hero-content">
+              <div className="hero-eyebrow">
+                <span className="hero-eyebrow-text">
+                  {activeFilm
+                    ? `${kindLabel(activeFilm.kind).toUpperCase()} | ${heroGenres.slice(0, 2).join(' | ') || 'KATALOG'}`
+                    : 'KATALOG MINI FILM & SERIAL'}
+                </span>
+                <span className="hero-eyebrow-line" />
+              </div>
+
+              <h1 className="hero-title">
+                {activeFilm ? (
+                  <>
+                    {heroTitlePrefix ? (
+                      <>
+                        {heroTitlePrefix}
+                        <br />
+                      </>
+                    ) : null}
+                    <span className="hero-title-highlight">{heroLastWord}</span>
+                  </>
+                ) : (
+                  <>
+                    Katalog film &amp; serial
+                    <br />
+                    <span className="hero-title-highlight">SeriesVault</span>
+                  </>
+                )}
+              </h1>
+
+              {activeFilm ? (
+                <div className="hero-meta-row">
+                  <span className="hero-meta-chip hero-meta-chip--rating">
+                    <StarIcon width={13} height={13} />
+                    {activeFilm.average_rating.toFixed(1)}
+                  </span>
+                  {activeFilm.release_year ? (
+                    <span className="hero-meta-chip">{activeFilm.release_year}</span>
+                  ) : null}
+                  {activeFilm.duration_minutes ? (
+                    <span className="hero-meta-chip">{formatDuration(activeFilm.duration_minutes)}</span>
+                  ) : null}
+                </div>
+              ) : null}
+
+              <p className="hero-description">
+                {activeFilm?.synopsis ??
+                  'Jelajahi film dan serial, beri rating, dan simpan daftar tontonan pribadi. Tanpa streaming, hanya katalog.'}
+              </p>
+
+              <div className="hero-actions">
+                <a href="#rekomendasi" className="hero-btn-primary">
+                  <span>Jelajahi Katalog</span>
+                </a>
+
+                {activeFilm ? (
+                  <button
+                    type="button"
+                    className="hero-btn-secondary"
+                    onClick={() => setSelectedMovie(activeFilm)}
+                  >
+                    <span>Lihat Detail</span>
+                    <ChevronRightIcon className="chevron-icon-svg" />
+                  </button>
+                ) : null}
+              </div>
             </div>
 
-            <h1 className="hero-title">
-              {activeFilm ? (
-                <>
-                  {heroTitlePrefix ? (
-                    <>
-                      {heroTitlePrefix}
-                      <br />
-                    </>
-                  ) : null}
-                  <span className="hero-title-highlight">{heroLastWord}</span>
-                </>
-              ) : (
-                <>
-                  Katalog film &amp; serial
-                  <br />
-                  <span className="hero-title-highlight">SeriesVault</span>
-                </>
-              )}
-            </h1>
-
-            <p className="hero-description">
-              {activeFilm?.synopsis ??
-                'Jelajahi film dan serial, beri rating, dan simpan daftar tontonan pribadi. Tanpa streaming, hanya katalog.'}
-            </p>
-
-            <div className="hero-actions">
-              <a href="#rekomendasi" className="hero-btn-primary">
-                <span>Jelajahi Katalog</span>
-              </a>
-
-              {activeFilm ? (
+            {activeFilm ? (
+              <div className="hero-visual-col">
                 <button
                   type="button"
-                  className="hero-btn-secondary"
+                  className="hero-poster-showcase"
                   onClick={() => setSelectedMovie(activeFilm)}
+                  aria-label={`Buka detail ${activeFilm.title}`}
                 >
-                  <span>Lihat Detail</span>
-                  <ChevronRightIcon className="chevron-icon-svg" />
+                  <img
+                    src={activeFilm.poster_url || FALLBACK_POSTER}
+                    alt={activeFilm.title}
+                    className="hero-poster-showcase-img"
+                    referrerPolicy="no-referrer"
+                    onError={(event) => {
+                      event.currentTarget.src = FALLBACK_POSTER;
+                    }}
+                  />
+                  <span className="hero-poster-showcase-badge">
+                    <StarIcon width={12} height={12} />
+                    {activeFilm.average_rating.toFixed(1)}
+                  </span>
                 </button>
-              ) : null}
-            </div>
-
+              </div>
+            ) : null}
           </div>
 
           {heroFilms.length > 1 ? (
