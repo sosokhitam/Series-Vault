@@ -422,7 +422,7 @@ export function UserDashboardPage() {
                         >
                           + Watchlist
                         </button>
-                        <Link to={`/?q=${encodeURIComponent(film.title)}`} className="cin-mini-btn cin-mini-btn--ghost">
+                        <Link to={`/?film=${film.id}`} className="cin-mini-btn cin-mini-btn--ghost">
                           Detail
                         </Link>
                       </div>
@@ -455,7 +455,7 @@ export function UserDashboardPage() {
                 {recentReviews.slice(0, 4).map((item) => (
                   <Link
                     key={item.film_id}
-                    to={`/?q=${encodeURIComponent(item.film_title)}`}
+                    to={`/?film=${item.film_id}`}
                     className="cin-activity-item"
                   >
                     <img

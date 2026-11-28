@@ -94,6 +94,38 @@ export function HomePage() {
 
   const searchQuery = searchParams.get('q') || '';
   const activeCategory = searchParams.get('category') || '';
+  const filmParam = searchParams.get('film') || '';
+
+  function closeMovieModal() {
+    setSelectedMovie(null);
+    if (searchParams.has('film')) {
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete('film');
+      setSearchParams(nextParams, { replace: true });
+    }
+  }
+
+  useEffect(() => {
+    if (!filmParam) return;
+    const match = films.find((item) => item.id === filmParam);
+    if (match) {
+      setSelectedMovie(match);
+      return;
+    }
+
+    let active = true;
+    apiFetch<{ film: Film }>(`/films/${filmParam}`)
+      .then((data) => {
+        if (active && data.film) setSelectedMovie(data.film);
+      })
+      .catch(() => {
+        // Ignore invalid film ID in query param
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [filmParam, films]);
 
   useEffect(() => {
     let active = true;
@@ -786,7 +818,7 @@ export function HomePage() {
       {selectedMovie ? (
         <div
           className="modal-backdrop"
-          onClick={() => setSelectedMovie(null)}
+          onClick={closeMovieModal}
           role="dialog"
           aria-modal="true"
         >
@@ -800,7 +832,7 @@ export function HomePage() {
             <button
               type="button"
               className="modal-close-btn"
-              onClick={() => setSelectedMovie(null)}
+              onClick={closeMovieModal}
               aria-label="Tutup modal"
             >
               <CloseIcon />
