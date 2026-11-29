@@ -2,7 +2,7 @@
   try {
     var stored = window.localStorage.getItem('seriesvault-theme');
     if (stored !== 'light' && stored !== 'dark') {
-      stored = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      stored = 'dark';
     }
     document.documentElement.dataset.theme = stored;
     document.documentElement.style.colorScheme = stored;
