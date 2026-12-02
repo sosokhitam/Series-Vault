@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { writeAudit } from '../lib/audit.js';
 import { pool } from '../lib/db.js';
 import { asyncHandler } from '../lib/http.js';
@@ -63,6 +63,16 @@ const registerLimiter = rateLimit({
   }
 });
 
+function loginRateLimitHandler(req: Request, res: Response) {
+  void writeAudit({
+    action: 'auth.login_rate_limited',
+    ip: req.ip,
+    userAgent: req.get('user-agent'),
+    metadata: { username: rateLimitUsername(req) }
+  });
+  res.status(429).json({ error: 'Terlalu banyak percobaan login. Coba lagi dalam 1 menit.' });
+}
+
 const loginLimiter = rateLimit({
   windowMs: 60_000,
   limit: 5,
@@ -70,15 +80,17 @@ const loginLimiter = rateLimit({
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   keyGenerator: (req) => `${ipKeyGenerator(req.ip ?? '0.0.0.0')}:${rateLimitUsername(req)}`,
-  handler: (req, res) => {
-    void writeAudit({
-      action: 'auth.login_rate_limited',
-      ip: req.ip,
-      userAgent: req.get('user-agent'),
-      metadata: { username: rateLimitUsername(req) }
-    });
-    res.status(429).json({ error: 'Terlalu banyak percobaan login. Coba lagi dalam 1 menit.' });
-  }
+  handler: loginRateLimitHandler
+});
+
+const loginUsernameLimiter = rateLimit({
+  windowMs: 60_000,
+  limit: 5,
+  skipSuccessfulRequests: true,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  keyGenerator: (req) => rateLimitUsername(req),
+  handler: loginRateLimitHandler
 });
 
 authRouter.get('/csrf', (req, res) => {
@@ -141,6 +153,7 @@ authRouter.post(
 authRouter.post(
   '/login',
   loginLimiter,
+  loginUsernameLimiter,
   asyncHandler(async (req, res) => {
     const parsed = loginSchema.safeParse(req.body);
 
