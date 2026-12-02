@@ -260,10 +260,10 @@ html[data-theme='light'] .topbar-mobile-auth .button-pill-ghost {
   .topbar-mobile-auth {
     display: flex;
     flex-direction: column;
-    gap: 0.55rem;
-    padding: 1rem 0.95rem 1.25rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    margin-top: auto;
+    gap: 0.7rem;
+    padding: 1.15rem 1rem 1.25rem;
+    border-top: none;
+    margin-top: 0;
   }
 
   .topbar-mobile-btn {
