@@ -41,7 +41,7 @@ test.afterAll(async () => {
   await admin.client.dispose();
 });
 
-test('TC-01 — hash password tidak dikembalikan API', async () => {
+test('TC-001 — hash password tidak dikembalikan API', async () => {
   const user = await auth('userA');
 
   try {
@@ -56,7 +56,7 @@ test('TC-01 — hash password tidak dikembalikan API', async () => {
   }
 });
 
-test('TC-02 — password lemah ditolak', async () => {
+test('TC-002 — password lemah ditolak', async () => {
   const client = await guestClient();
 
   try {
@@ -75,7 +75,7 @@ test('TC-02 — password lemah ditolak', async () => {
   }
 });
 
-test('TC-03 — pesan login gagal bersifat generik', async () => {
+test('TC-003 — pesan login gagal bersifat generik', async () => {
   const client = await guestClient();
   const user = requireAccount('userA');
 
@@ -102,7 +102,7 @@ test('TC-03 — pesan login gagal bersifat generik', async () => {
   }
 });
 
-test('TC-04 — akun nonaktif tidak dapat login', async () => {
+test('TC-004 — akun nonaktif tidak dapat login', async () => {
   const userB = requireAccount('userB');
   const userId = await findUserId(admin, userB.username);
   expect(userId).toBeTruthy();
@@ -128,7 +128,7 @@ test('TC-04 — akun nonaktif tidak dapat login', async () => {
   }
 });
 
-test('TC-05 — lima login gagal masih 401', async () => {
+test('TC-005 — lima login gagal masih 401', async () => {
   rateUsername = uniqueUsername('qa_rate_');
   rateClient = await guestClient();
 
@@ -143,7 +143,7 @@ test('TC-05 — lima login gagal masih 401', async () => {
   }
 });
 
-test('TC-06 — percobaan login ke-6 ditolak 429', async () => {
+test('TC-006 — percobaan login ke-6 ditolak 429', async () => {
   expect(rateClient).toBeTruthy();
 
   try {
@@ -159,7 +159,7 @@ test('TC-06 — percobaan login ke-6 ditolak 429', async () => {
   }
 });
 
-test('TC-07 — cookie sesi memiliki atribut keamanan', async () => {
+test('TC-007 — cookie sesi memiliki atribut keamanan', async () => {
   const user = await auth('userA');
 
   try {
@@ -175,7 +175,7 @@ test('TC-07 — cookie sesi memiliki atribut keamanan', async () => {
   }
 });
 
-test('TC-08 — cookie lama ditolak setelah logout', async () => {
+test('TC-008 — cookie lama ditolak setelah logout', async () => {
   const user = await auth('userA');
   const storageState = await user.client.storageState();
   const staleClient = await playwrightRequest.newContext({
@@ -198,7 +198,7 @@ test('TC-08 — cookie lama ditolak setelah logout', async () => {
   }
 });
 
-test('TC-09 — user biasa ditolak dari endpoint admin', async () => {
+test('TC-009 — user biasa ditolak dari endpoint admin', async () => {
   const user = await auth('userA');
   const guest = await guestClient();
 
@@ -214,7 +214,7 @@ test('TC-09 — user biasa ditolak dari endpoint admin', async () => {
   }
 });
 
-test('TC-10 — user biasa ditolak saat POST admin film', async () => {
+test('TC-010 — user biasa ditolak saat POST admin film', async () => {
   const user = await auth('userA');
 
   try {
@@ -233,7 +233,7 @@ test('TC-10 — user biasa ditolak saat POST admin film', async () => {
   }
 });
 
-test('TC-11 — User B tidak dapat membuka atau menghapus playlist User A', async () => {
+test('TC-011 — User B tidak dapat membuka atau menghapus playlist User A', async () => {
   const userA = await auth('userA');
   const userB = await auth('userB');
   const playlist = await createPlaylist(userA, `[QA] IDOR ${suffix}`);
@@ -253,7 +253,7 @@ test('TC-11 — User B tidak dapat membuka atau menghapus playlist User A', asyn
   }
 });
 
-test('TC-12 — User B tidak dapat menghapus komentar User A', async () => {
+test('TC-012 — User B tidak dapat menghapus komentar User A', async () => {
   const userA = await auth('userA');
   const userB = await auth('userB');
   const review = await putReview(userA, filmMain.id, 4, `[QA] komentar IDOR ${suffix}`);
@@ -275,7 +275,7 @@ test('TC-12 — User B tidak dapat menghapus komentar User A', async () => {
   }
 });
 
-test('TC-13 — rating 0/6 ditolak, rating 1/5 diterima', async () => {
+test('TC-013 — rating 0/6 ditolak, rating 1/5 diterima', async () => {
   const user = await auth('userA');
 
   try {
@@ -296,7 +296,7 @@ test('TC-13 — rating 0/6 ditolak, rating 1/5 diterima', async () => {
   }
 });
 
-test('TC-14 — poster dengan IP privat ditolak', async () => {
+test('TC-014 — poster dengan IP privat ditolak', async () => {
   const response = await admin.client.post('/api/admin/films', {
     headers: { 'X-CSRF-Token': admin.csrfToken },
     data: {
@@ -310,7 +310,7 @@ test('TC-14 — poster dengan IP privat ditolak', async () => {
   expect(response.status()).toBe(400);
 });
 
-test('TC-15 — field role pada registrasi tidak dapat menaikkan hak akses', async () => {
+test('TC-015 — field role pada registrasi tidak dapat menaikkan hak akses', async () => {
   const client = await guestClient();
 
   try {
@@ -332,7 +332,7 @@ test('TC-15 — field role pada registrasi tidak dapat menaikkan hak akses', asy
   }
 });
 
-test('TC-16 — payload SQL injection tidak dieksekusi', async () => {
+test('TC-016 — payload SQL injection tidak dieksekusi', async () => {
   const client = await guestClient();
 
   try {
@@ -347,7 +347,7 @@ test('TC-16 — payload SQL injection tidak dieksekusi', async () => {
   }
 });
 
-test('TC-17 — sort di luar allowlist ditolak', async () => {
+test('TC-017 — sort di luar allowlist ditolak', async () => {
   const client = await guestClient();
 
   try {
@@ -358,7 +358,7 @@ test('TC-17 — sort di luar allowlist ditolak', async () => {
   }
 });
 
-test('TC-18 — payload XSS tampil sebagai teks dan tidak dieksekusi', async ({ browser }) => {
+test('TC-018 — payload XSS tampil sebagai teks dan tidak dieksekusi', async ({ browser }) => {
   const user = await auth('userA');
   const payload = '<script>alert(1)</script>';
   const review = await putReview(user, filmXss.id, 5, payload);
@@ -386,7 +386,7 @@ test('TC-18 — payload XSS tampil sebagai teks dan tidak dieksekusi', async ({ 
   }
 });
 
-test('TC-19 — POST tanpa CSRF ditolak', async () => {
+test('TC-019 — POST tanpa CSRF ditolak', async () => {
   const user = await auth('userA');
 
   try {
@@ -409,7 +409,7 @@ test('TC-19 — POST tanpa CSRF ditolak', async () => {
   }
 });
 
-test('TC-20 — audit log mencatat aktivitas tanpa password/token', async () => {
+test('TC-020 — audit log mencatat aktivitas tanpa password/token', async () => {
   const response = await admin.client.get('/api/admin/audit-logs?limit=50');
   expect(response.status()).toBe(200);
 
